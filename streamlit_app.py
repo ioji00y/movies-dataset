@@ -63,12 +63,11 @@ def initialize_backend():
             server.ledger_ingest(server.HISTORY)
             server._ledger_save()
 
-    server.refresh_data_safe()
-
     def refresh_loop():
         while True:
-            time.sleep(server.REFRESH_SECONDS)
             server.refresh_data_safe()
+            server.refresh_market_quotes(only_missing=True)
+            time.sleep(server.REFRESH_SECONDS)
 
     threading.Thread(target=refresh_loop, daemon=True).start()
     return server
@@ -761,8 +760,13 @@ html = html.replace("</body>", mobile_labels + "</body>")
 
 @st.fragment(run_every=server.REFRESH_SECONDS)
 def render_live_market_strip():
-    market = backend.refresh_market_quotes(only_missing=True)
-    gold_label = "✦ AUR · COMEX" if (market.get("gold") or {}).get("symbol") == "GC=F" else "✦ XAU · SPOT"
+    market = backend.DATA.get("market")
+    if not isinstance(market, dict):
+        market = {}
+    gold_quote = market.get("gold")
+    if not isinstance(gold_quote, dict):
+        gold_quote = {}
+    gold_label = "✦ AUR · COMEX" if gold_quote.get("symbol") == "GC=F" else "✦ XAU · SPOT"
     quotes = (
         ("btc", "₿ BTC · USD", "$"),
         ("sp500", "S&P 500", ""),
