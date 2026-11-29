@@ -137,6 +137,7 @@ main{padding:0 0 50px}.topline{display:flex;align-items:flex-end;justify-content
 .ws-quote-label{font:700 10px var(--mono);letter-spacing:.08em;color:#95a3b5;white-space:nowrap}
 .ws-quote-price{margin-top:4px;color:#f2f4f7;font:800 19px var(--mono);white-space:nowrap}
 .ws-quote-change{margin-top:3px;font:700 11px var(--mono);white-space:nowrap}
+.ws-quote-stale{margin-top:3px;color:#ffd21f;font:600 8px var(--mono)}
 .ws-market-status{margin-top:6px;color:#91a0b2;font:600 9px var(--mono)}
 @media(max-width:900px){.wallstreet-box{min-width:0;width:100%;max-width:100%}.ws-quotes{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.ws-quote{padding:6px 5px}.ws-quote-label{font-size:9px}.ws-quote-price{font-size:16px}.ws-quote-change{font-size:10px}.ws-market-status{font-size:8px}}
 
@@ -508,7 +509,7 @@ function updateWallStreet(m){
   const change=item&&item.pct!=null&&Number.isFinite(Number(item.pct))?Number(item.pct):null;
   const tone=change==null?'':change>=0?'up':'down';
   const pct=change==null?'—':(change>0?'▲ ':change<0?'▼ ':'')+marketPct(change);
-  return `<div class="ws-quote"><div class="ws-quote-label">${label}</div><div class="ws-quote-price">${price}</div><div class="ws-quote-change ${tone}">${pct}</div></div>`;
+  return `<div class="ws-quote"><div class="ws-quote-label">${label}</div><div class="ws-quote-price">${price}</div><div class="ws-quote-change ${tone}">${pct}</div>${item&&item.stale?'<div class="ws-quote-stale">ULTIMUL PREȚ DISPONIBIL</div>':''}</div>`;
  }).join('');
  let status;
  if(day===0||day===6)status='Wall Street închisă · weekend';

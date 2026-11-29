@@ -1582,6 +1582,72 @@ def fetch_gold_spot():
     }
 
 
+MARKET_REFRESH_LOCK=threading.Lock()
+
+
+def refresh_market_quotes(only_missing=False):
+    with MARKET_REFRESH_LOCK:
+        previous=DATA.get("market") or {}
+        required=("btc","sp500","vix","gold")
+        if only_missing and all(
+            quote and quote.get("price") is not None
+            for quote in (previous.get(key) for key in required)
+        ):
+            return previous
+
+        tv_symbols={
+            "btc":"COINBASE:BTCUSD",
+            "sp500":"SP:SPX",
+            "nasdaq":"NASDAQ:NDX",
+            "vix":"CBOE:VIX",
+        }
+        yahoo_symbols={
+            "btc":"BTC-USD",
+            "sp500":"^GSPC",
+            "nasdaq":"^IXIC",
+            "vix":"^VIX",
+        }
+        try:
+            tv_market=TV.get_full_many(tv_symbols)
+        except Exception:
+            tv_market={}
+
+        market={}
+        for key,symbol in yahoo_symbols.items():
+            try:
+                quote=Y.get_chart(symbol)
+            except Exception:
+                quote=tv_market.get(key)
+            if not quote and key!="sp500":
+                quote=GF.get_one(key)
+            if quote and quote.get("price") is not None:
+                market[key]={
+                    "price":quote.get("price"),
+                    "pct":quote.get("pct"),
+                    "change":quote.get("change"),
+                    "updated":quote.get("updated") or quote.get("fetched"),
+                    "source":quote.get("source") or "Yahoo Finance",
+                    "symbol":quote.get("symbol") or symbol,
+                }
+            elif previous.get(key):
+                market[key]={**previous[key],"stale":True}
+
+        try:
+            quote=fetch_gold_spot()
+        except Exception:
+            try:
+                quote=Y.get_chart("GC=F")
+            except Exception:
+                quote=None
+        if quote and quote.get("price") is not None:
+            market["gold"]=quote
+        elif previous.get("gold"):
+            market["gold"]={**previous["gold"],"stale":True}
+
+        DATA["market"]=market
+        return market
+
+
 def refresh_data():
     rows=DATA.get("rows")
     if rows is None:
@@ -1607,47 +1673,7 @@ def refresh_data():
         "BATS.UK",
     }
 
-    # Precios Yahoo como fuente principal; TradingView es el respaldo para índices.
-    market_symbols={
-        "btc":"COINBASE:BTCUSD",
-        "sp500":"SP:SPX",
-        "nasdaq":"NASDAQ:NDX",
-        "vix":"CBOE:VIX",
-        "gold":"TVC:GOLD",
-    }
-    tv_market=TV.get_full_many(market_symbols)
-    yahoo_market_symbols={
-        "btc":"BTC-USD",
-        "sp500":"^GSPC",
-        "nasdaq":"^IXIC",
-        "vix":"^VIX",
-    }
-    market={}
-    for key,sym in market_symbols.items():
-        if key=="gold":
-            try:
-                q=fetch_gold_spot()
-            except Exception:
-                try:
-                    q=Y.get_chart("GC=F")
-                except Exception:
-                    q=tv_market.get(key)
-        else:
-            try:
-                q=Y.get_chart(yahoo_market_symbols[key])
-            except Exception:
-                q=tv_market.get(key)
-            if not q and key!="sp500":
-                q=GF.get_one(key)
-        if q:
-            market[key]={
-                "price":q.get("price"),
-                "pct":q.get("pct"),
-                "change":q.get("change"),
-                "updated":q.get("updated") or q.get("fetched"),
-                "source":q.get("source") or "Yahoo Finance",
-                "symbol":q.get("symbol") or sym,
-            }
+    market=refresh_market_quotes()
 
     # Tabla de sectores Wall Street (11 ETF SPDR + S&P 500 + VIX).
     try:

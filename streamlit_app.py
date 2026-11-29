@@ -761,7 +761,7 @@ html = html.replace("</body>", mobile_labels + "</body>")
 
 @st.fragment(run_every=server.REFRESH_SECONDS)
 def render_live_market_strip():
-    market = backend.DATA.get("market") or {}
+    market = backend.refresh_market_quotes(only_missing=True)
     gold_label = "✦ AUR · COMEX" if (market.get("gold") or {}).get("symbol") == "GC=F" else "✦ XAU · SPOT"
     quotes = (
         ("btc", "₿ BTC · USD", "$"),
@@ -782,10 +782,12 @@ def render_live_market_strip():
             change = None
         tone = "positive" if change is not None and change >= 0 else "negative" if change is not None else ""
         change_text = f"{'▲ ' if change and change > 0 else '▼ ' if change and change < 0 else ''}{change:+.2f}%" if change is not None else "—"
+        stale_note = '<div class="live-market-stale">ULTIMUL PREȚ DISPONIBIL</div>' if quote.get("stale") else ""
         cards.append(
             f'<div class="live-market-card"><div class="live-market-label">{label}</div>'
             f'<div class="live-market-price">{price}</div>'
-            f'<div class="live-market-change {tone}">{change_text}</div></div>'
+            f'<div class="live-market-change {tone}">{change_text}</div>'
+            f'{stale_note}</div>'
         )
     st.html(
         """
@@ -797,6 +799,7 @@ def render_live_market_strip():
         .live-market-price{margin-top:4px;color:#f2f4f7;font:800 19px ui-monospace,monospace;white-space:nowrap}
         .live-market-change{margin-top:3px;font:700 11px ui-monospace,monospace;white-space:nowrap}
         .live-market-change.positive{color:#16803c}.live-market-change.negative{color:#ffd21f}
+        .live-market-stale{margin-top:3px;color:#ffd21f;font:600 8px ui-monospace,monospace}
         @media(max-width:600px){.live-market-strip{padding:6px}.live-market-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.live-market-card{padding:6px 5px}.live-market-label{font-size:9px}.live-market-price{font-size:16px}.live-market-change{font-size:10px}}
         </style>
         <div class="live-market-strip"><div class="live-market-grid">
