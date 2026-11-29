@@ -799,12 +799,12 @@ def render_live_market_strip():
         .live-market-strip{max-width:980px;margin:0 auto 8px;padding:8px 10px;border:1px solid #293646;border-radius:12px;background:linear-gradient(145deg,#111823,#0b0f15 72%);box-shadow:0 8px 24px rgba(0,0,0,.2)}
         .live-market-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
         .live-market-card{min-width:0;padding:7px 8px;border:1px solid #263142;border-radius:8px;background:rgba(255,255,255,.025);text-align:center}
-        .live-market-label{font:700 10px ui-monospace,monospace;letter-spacing:.08em;color:#95a3b5;white-space:nowrap}
+        .live-market-label{font:700 13px ui-monospace,monospace;letter-spacing:.08em;color:#b1bdcc;white-space:nowrap}
         .live-market-price{margin-top:4px;color:#f2f4f7;font:800 19px ui-monospace,monospace;white-space:nowrap}
         .live-market-change{margin-top:3px;font:700 11px ui-monospace,monospace;white-space:nowrap}
         .live-market-change.positive{color:#16803c}.live-market-change.negative{color:#ffd21f}
         .live-market-stale{margin-top:3px;color:#ffd21f;font:600 8px ui-monospace,monospace}
-        @media(max-width:600px){.live-market-strip{padding:6px}.live-market-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.live-market-card{padding:6px 5px}.live-market-label{font-size:9px}.live-market-price{font-size:16px}.live-market-change{font-size:10px}}
+        @media(max-width:600px){.live-market-strip{padding:6px}.live-market-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.live-market-card{padding:6px 5px}.live-market-label{font-size:11px}.live-market-price{font-size:16px}.live-market-change{font-size:10px}}
         </style>
         <div class="live-market-strip"><div class="live-market-grid">
         """
