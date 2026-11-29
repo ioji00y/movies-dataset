@@ -1559,6 +1559,29 @@ def extract_xtb_portfolio_metrics(path):
         try: wb.close()
         except Exception: pass
 
+def fetch_gold_spot():
+    response=requests.get(
+        "https://api.gold-api.com/price/XAU",
+        headers={"User-Agent":UA},
+        timeout=8,
+    )
+    response.raise_for_status()
+    data=response.json()
+    if data.get("currency")!="USD":
+        raise ValueError("Gold API returned a non-USD XAU quote.")
+    price=float(data["price"])
+    if price<=0:
+        raise ValueError("Gold API returned an invalid XAU price.")
+    return {
+        "price":price,
+        "pct":None,
+        "change":None,
+        "updated":data.get("updatedAt"),
+        "source":"Gold API",
+        "symbol":"XAU/USD",
+    }
+
+
 def refresh_data():
     rows=DATA.get("rows")
     if rows is None:
@@ -1584,36 +1607,46 @@ def refresh_data():
         "BATS.UK",
     }
 
-    # Primera línea del dashboard: TODOS los precios salen de TradingView.
-    # Símbolos directos para evitar depender de Yahoo Finance.
+    # Precios Yahoo como fuente principal; TradingView es el respaldo para índices.
     market_symbols={
         "btc":"COINBASE:BTCUSD",
         "sp500":"SP:SPX",
         "nasdaq":"NASDAQ:NDX",
         "vix":"CBOE:VIX",
-        "gold":"OANDA:XAUUSD",
+        "gold":"TVC:GOLD",
     }
-    # Primera línea: Google Finance como fuente principal. TradingView queda
-    # como respaldo si Google cambia el HTML o no entrega temporalmente una cotización.
-    google_market=GF.get_many()
     tv_market=TV.get_full_many(market_symbols)
+    yahoo_market_symbols={
+        "btc":"BTC-USD",
+        "sp500":"^GSPC",
+        "nasdaq":"^IXIC",
+        "vix":"^VIX",
+    }
     market={}
     for key,sym in market_symbols.items():
         if key=="gold":
             try:
-                q=Y.get_chart("GC=F")
+                q=fetch_gold_spot()
+            except Exception:
+                try:
+                    q=Y.get_chart("GC=F")
+                except Exception:
+                    q=tv_market.get(key)
+        else:
+            try:
+                q=Y.get_chart(yahoo_market_symbols[key])
             except Exception:
                 q=tv_market.get(key)
-        else:
-            q=google_market.get(key) or tv_market.get(key)
+            if not q and key!="sp500":
+                q=GF.get_one(key)
         if q:
             market[key]={
                 "price":q.get("price"),
                 "pct":q.get("pct"),
                 "change":q.get("change"),
                 "updated":q.get("updated") or q.get("fetched"),
-                "source":q.get("source") or "Google Finance",
-                "symbol":sym,
+                "source":q.get("source") or "Yahoo Finance",
+                "symbol":q.get("symbol") or sym,
             }
 
     # Tabla de sectores Wall Street (11 ETF SPDR + S&P 500 + VIX).

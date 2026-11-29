@@ -501,7 +501,7 @@ function updateWallStreet(m){
   {key:'btc',label:'₿ BTC · USD',currency:'$'},
   {key:'sp500',label:'S&P 500',currency:''},
   {key:'vix',label:'VIX',currency:''},
-  {key:'gold',label:'✦ AUR · COMEX',currency:'$'}
+  {key:'gold',label:m&&m.gold&&m.gold.symbol==='GC=F'?'✦ AUR · COMEX':'✦ XAU · SPOT',currency:'$'}
  ];
  const cards=quotes.map(({key,label,currency})=>{
   const item=m&&m[key],price=item&&item.price!=null&&Number.isFinite(Number(item.price))?currency+marketFmt(item.price):'—';

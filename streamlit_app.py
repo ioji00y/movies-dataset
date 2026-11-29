@@ -762,11 +762,12 @@ html = html.replace("</body>", mobile_labels + "</body>")
 @st.fragment(run_every=server.REFRESH_SECONDS)
 def render_live_market_strip():
     market = backend.DATA.get("market") or {}
+    gold_label = "✦ AUR · COMEX" if (market.get("gold") or {}).get("symbol") == "GC=F" else "✦ XAU · SPOT"
     quotes = (
         ("btc", "₿ BTC · USD", "$"),
         ("sp500", "S&P 500", ""),
         ("vix", "VIX", ""),
-        ("gold", "✦ AUR · COMEX", "$"),
+        ("gold", gold_label, "$"),
     )
     cards = []
     for key, label, currency in quotes:
