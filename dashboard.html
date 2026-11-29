@@ -234,6 +234,9 @@ header{height:var(--header-height);min-height:var(--header-height);position:stic
 .evo-chart text.evo-current-label{fill:#ffd21f}
 .evo-marker{stroke:#0d1118;stroke-width:3}
 .evo-chart-point{stroke:#111823;stroke-width:2}
+.evo-chart text.evo-point-label{font:700 10px 'IBM Plex Mono',monospace;paint-order:stroke;stroke:#0b0f15;stroke-width:3px;stroke-linejoin:round}
+.evo-chart text.evo-deposit-label{fill:#53e6a1}
+.evo-chart text.evo-invested-label{fill:#70b7ff}
 .evo-series-area{pointer-events:none}
 .evo-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:14px;margin-bottom:14px}.evo-grid .evo-chart{margin-bottom:0}
 .evo-tw{overflow-x:auto;border:1px solid #29313d;border-radius:6px}
@@ -754,9 +757,9 @@ function evoChart(ms,now){
  const line=(k)=>ms.map((m,i)=>(i?'L':'M')+x(i)+' '+y(m[k])).join(' ');
  const area=k=>`${line(k)} L${x(n-1)} ${y(0)} L${x(0)} ${y(0)} Z`;
  const ev=Math.ceil(n/9);let lab='';ms.forEach((m,i)=>{if((n-1-i)%ev===0)lab+=`<text x="${x(i)}" y="${H-12}" text-anchor="${i===0?'start':i===n-1?'end':'middle'}">${mLab(m.month)}</text>`});
- const stride=Math.max(1,Math.ceil(n/16));let dots='';
- ms.forEach((m,i)=>{if(i%stride!==0&&i!==n-1)return;const title=`${mLab(m.month)} · depósitos acumulados ${fE(m.cum_dep)} · capital neto en bolsa ${fE(m.in_market)}`;
-  dots+=`<circle class="evo-chart-point" cx="${x(i)}" cy="${y(m.cum_dep)}" r="4" fill="#53e6a1"><title>${title}</title></circle><circle class="evo-chart-point" cx="${x(i)}" cy="${y(m.in_market)}" r="4" fill="#70b7ff"><title>${title}</title></circle>`});
+ const stride=Math.max(1,Math.ceil(n/16)),labelValue=v=>new Intl.NumberFormat('es-ES',{maximumFractionDigits:0}).format(v)+' €';let dots='';
+ ms.forEach((m,i)=>{if(i%stride!==0&&i!==n-1)return;const title=`${mLab(m.month)} · depósitos acumulados ${fE(m.cum_dep)} · capital neto en bolsa ${fE(m.in_market)}`,anchor=i===0?'start':i===n-1?'end':'middle';
+  dots+=`<circle class="evo-chart-point" cx="${x(i)}" cy="${y(m.cum_dep)}" r="4" fill="#53e6a1"><title>${title}</title></circle><text class="evo-point-label evo-deposit-label" x="${x(i)}" y="${Math.max(12,y(m.cum_dep)-10)}" text-anchor="${anchor}">${labelValue(m.cum_dep)}</text><circle class="evo-chart-point" cx="${x(i)}" cy="${y(m.in_market)}" r="4" fill="#70b7ff"><title>${title}</title></circle><text class="evo-point-label evo-invested-label" x="${x(i)}" y="${Math.min(H-23,y(m.in_market)+18)}" text-anchor="${anchor}">${labelValue(m.in_market)}</text>`});
  const cur=tot!=null?`<line class="evo-guide" x1="${L}" x2="${W-R}" y1="${y(tot)}" y2="${y(tot)}"/><circle class="evo-marker" cx="${x(n-1)}" cy="${y(tot)}" r="8" fill="#ffd21f"><title>Valor hoy (posiciones + efectivo): ${fE(tot)}</title></circle><text class="evo-current-label" x="${W-R-8}" y="${y(tot)-13}" text-anchor="end">HOY</text>`:'';
  return `<div class="evo-chart-heading"><div><b>Evolución mensual</b><small>DEPÓSITOS Y CAPITAL NETO · EUR</small></div>${tot!=null?`<div class="evo-chart-current">HOY&nbsp; ${fE(tot)}</div>`:''}</div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolución mensual de la cartera"><defs><linearGradient id="evoDeposits" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#39d98a" stop-opacity=".24"/><stop offset="100%" stop-color="#39d98a" stop-opacity="0"/></linearGradient><linearGradient id="evoInvested" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#5aa2ff" stop-opacity=".18"/><stop offset="100%" stop-color="#5aa2ff" stop-opacity="0"/></linearGradient></defs>${g}<path class="evo-series-area" d="${area('cum_dep')}" fill="url(#evoDeposits)"/><path class="evo-series-area" d="${area('in_market')}" fill="url(#evoInvested)"/><path d="${line('cum_dep')}" fill="none" stroke="#39d98a" stroke-width="7" opacity=".1" stroke-linecap="round" stroke-linejoin="round"/><path d="${line('in_market')}" fill="none" stroke="#5aa2ff" stroke-width="7" opacity=".1" stroke-linecap="round" stroke-linejoin="round"/><path d="${line('cum_dep')}" fill="none" stroke="#53e6a1" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><path d="${line('in_market')}" fill="none" stroke="#70b7ff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>${lab}${dots}${cur}</svg><div class="evo-legend"><span><i style="background:#53e6a1"></i>Depósitos acumulados</span><span><i style="background:#70b7ff"></i>Capital neto en bolsa (compras − ventas)</span><span><i style="background:#ffd21f;height:9px;border-radius:50%"></i>Valor hoy ${fE(tot)}</span></div>`;
 }
