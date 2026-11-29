@@ -1,0 +1,839 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>XTB · Portfolio Dashboard</title>
+<style>
+:root{--head-size:17px}
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+ --bg:#090c12;--panel:#0d1118;--panel2:#141a24;--grid:#29313d;--text:#f2f4f7;
+ --red:#d71920;--yellow:#ffd21f;--green:#16803c;--orange:#a85c00;--blue:#2359a8;
+ --mono:'IBM Plex Mono',monospace;--sans:'IBM Plex Sans',Arial,sans-serif;
+}
+html,body{background:#090c12;color:#f2f4f7;font-family:var(--sans);font-size:18px;min-height:100%;font-weight:600}
+body{overflow-x:hidden}
+button,input{font:inherit}
+header{
+ min-height:112px;background:#090c12;border-bottom:2px solid #29313d;
+ display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:26px;padding:14px 24px;
+ position:sticky;top:0;z-index:30
+}
+.brand{display:flex;align-items:center;gap:13px}.brand-icon{font-size:30px} .brand-title{font:800 24px var(--sans);color:#f2f4f7}.brand-sub{font:600 12px var(--mono);opacity:.75;margin-top:3px}
+.markets{display:flex;align-items:center;justify-content:center;gap:34px;min-width:680px}
+.market{min-width:145px;text-align:center}.market-label{font:900 19px var(--mono);opacity:1}.market-value{font:900 28px var(--mono);margin-top:3px;color:#f2f4f7}.market-chg{font:900 19px var(--mono);margin-top:3px}.market-chg.down{color:var(--yellow)!important}
+.up{color:var(--green)!important}.down{color:var(--yellow)!important}
+.head-right{justify-self:end;display:flex;align-items:center;gap:9px}.cash-top{min-width:145px;background:#0d1118;border:1px solid #3b4656;border-radius:6px;padding:8px 12px;text-align:center}.cash-top-label{font:900 13px var(--mono);opacity:.9}.cash-top-value{font:900 23px var(--mono);margin-top:3px;color:#f2f4f7}.live{font:700 17px var(--mono);white-space:nowrap}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--green);margin-right:7px;box-shadow:0 0 12px rgba(0,229,138,.55)}
+.btn,.upload{background:#141a24;color:#f2f4f7;border:1px solid #7d858f;border-radius:6px;padding:10px 13px;font:700 12px var(--mono);cursor:pointer;white-space:nowrap}.btn:hover,.upload:hover{background:#1c2430;border-color:#697589}.upload input{display:none}
+.portfolio-metrics{display:flex;gap:10px;flex-wrap:nowrap;padding:0 24px 12px;align-items:stretch}.metric{background:#0d1118;border:1px solid #29313d;border-radius:6px;padding:8px 11px;min-width:145px}.metric-label{font:900 11px var(--mono);opacity:.82}.metric-value{font:900 18px var(--mono);margin-top:2px}
+main{padding:0 0 50px}.topline{display:flex;align-items:flex-end;justify-content:space-between;padding:8px 24px 10px}.section-title{font:800 21px var(--sans);color:#f2f4f7}.section-sub{font:600 12px var(--mono);opacity:.78;margin-top:4px}.update{text-align:right;font:600 11px var(--mono);opacity:.78;line-height:1.55}
+.toolbar{display:flex;align-items:center;gap:9px;padding:0 24px 12px;flex-wrap:wrap}.search{width:320px;background:#141a24;border:1px solid #3b4656;border-radius:6px;color:#f2f4f7;padding:10px 12px;outline:none;font:600 13px var(--mono)}.search::placeholder{color:#111;opacity:.6}.search:focus{border-color:#8a95a7}
+.filters{display:flex;gap:6px}.filter{background:#141a24;border:1px solid #3b4656;color:#f2f4f7;border-radius:6px;padding:9px 12px;font:700 11px var(--mono);cursor:pointer}.filter.active{background:#263142;border-color:#5f6d82}
+.msg{margin:0 24px 10px;padding:7px 10px;border-left:4px solid #586272;color:#111;font:600 11px var(--mono);opacity:.9;min-height:24px}
+.controls{display:flex;gap:8px;align-items:center;padding:0 24px 10px}
+.section-sub,.hint,.msg,.scanner-status,.scanner-note,.legend,.foot{display:none!important}
+.hint{font:600 11px var(--mono);opacity:.72}.save{background:#f7f8fa;color:#111;border:1px solid #9aa1aa;border-radius:5px;padding:7px 10px;font:700 10px var(--mono);cursor:pointer}
+
+.table-wrap{width:100%;overflow-x:auto;border-top:2px solid #29313d;border-bottom:2px solid #29313d;background:#090c12}
+.table{min-width:2850px}
+.thead,.row{display:grid;grid-template-columns:var(--col-template);align-items:center}
+.thead{
+ background:#fff;color:#111;min-height:52px;font:900 var(--head-size) var(--mono);letter-spacing:.02em;
+ position:relative;z-index:2;text-align:center
+}
+.table-wrap{scrollbar-gutter:stable both-edges}
+.table-wrap::-webkit-scrollbar{height:12px}.table-wrap::-webkit-scrollbar-thumb{background:#414957;border-radius:6px}.table-wrap::-webkit-scrollbar-track{background:#090c12}
+
+.row{
+ min-height:66px;background:#090c12;border-bottom:1px solid #29313d;font:700 15px var(--mono);color:#f2f4f7;
+ transition:background .12s,transform .12s;cursor:grab
+}
+.row:active{cursor:grabbing}.row:hover{background:#121823}.row.dragging{opacity:.42;outline:2px dashed #8c97a8}
+.row.alert{background:#090c12}.row.alert:hover{background:#121823}
+.thead>div,.row>div{padding:10px 12px;border-right:1px solid #29313d;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.thead>div{cursor:grab;user-select:none;background:#fff;color:#111;position:relative}.thead>div .col-resizer{position:absolute;right:0;top:0;width:7px;height:100%;cursor:col-resize;z-index:5}.thead>div .col-resizer:hover,.thead>div .col-resizer.active{background:#9aa1aa}
+.ticker{background:transparent!important;color:#111!important}.thead>div:active{cursor:grabbing}.thead>div:last-child,.row>div:last-child{border-right:0}
+.ticker{font-weight:900!important;color:#39ff14!important;font-size:23px;background:transparent!important;text-align:center;line-height:1.05;letter-spacing:.02em;padding:2px 4px;border-radius:3px}.row>div{min-width:0}.company{font:800 15px var(--sans);color:#cbd2dc;text-align:center;opacity:.82;margin-top:4px;overflow:hidden;text-overflow:ellipsis}
+.num{text-align:center;font-size:19px!important}.price{font-weight:900;font-size:21px!important}.redtxt{color:#ffd21f!important}.rsi-low{color:#fff!important}.greentxt{color:var(--green)!important}.orangetxt{color:#ffd21f!important}.rsi-high{color:#a85c00!important}
+.alert-box{
+ display:inline-flex;align-items:center;justify-content:center;min-width:100px;height:34px;padding:4px 10px;
+ background:var(--red);color:#fff;border-radius:5px;font:900 15px var(--mono);box-shadow:0 0 14px rgba(255,38,63,.3)
+}
+.watch-box{display:inline-flex;align-items:center;justify-content:center;min-width:92px;height:32px;padding:4px 9px;background:#141a24;color:#f2f4f7;border:1px solid #9aa1aa;border-radius:5px;font:800 13px var(--mono)}
+.pnl{font-weight:900}.pnl-neg{color:#ffd21f!important}.pnl-pos{color:var(--green)!important}
+.date{font-size:13px;text-align:center}.sector{font:700 10.5px var(--sans);color:#f2f4f7;text-align:center;line-height:1.15}.weight{font-weight:900}.ticker-line{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:10px;min-width:0;width:max-content;max-width:100%;margin:0 auto;text-align:center}.logo-wrap{width:42px;height:42px;flex:0 0 42px;display:inline-flex;align-items:center;justify-content:center;margin:0;border-radius:8px;background:transparent;border:1px solid #4a5565;overflow:hidden;box-shadow:0 1px 5px rgba(0,0,0,.22)}.logo-wrap img{width:36px;height:36px;object-fit:contain;border-radius:5px;display:block;margin:auto}.logo-fallback{display:none;width:100%;height:100%;align-items:center;justify-content:center;font:900 13px var(--mono);color:#f2f4f7}.ticker-text{min-width:0;width:auto;display:flex;justify-content:center;align-items:center;text-align:center}.ticker-block{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0}
+.section{margin-top:22px}.section{display:none}.alert-count{display:inline-flex;min-width:28px;height:28px;align-items:center;justify-content:center;background:var(--red);color:#fff;border-radius:5px;font:900 14px var(--mono);margin-left:8px;padding:0 9px}.rsi-alert-count{background:#141a24!important;border:1px solid #6d7787;color:#fff!important}.rsi-alert-count b{font:inherit;color:#fff}
+.empty{padding:45px;text-align:center;color:#f2f4f7;opacity:.7;font:600 12px var(--mono)}
+.scanner{margin-top:24px}.scanner-head{display:flex;align-items:flex-end;justify-content:space-between;padding:0 24px 10px}.scanner-btn{background:#eef0f3;color:#111;border:1px solid #9aa1aa;border-radius:6px;padding:9px 12px;font:800 11px var(--mono);cursor:pointer}.scanner-status{margin:0 24px 9px;padding:7px 10px;border-left:4px solid #586272;color:#111;font:600 11px var(--mono)}
+.scanner-table{min-width:1250px}.scanner-table .thead,.scanner-table .scanner-row{grid-template-columns:.5fr 1.4fr 1fr .9fr .75fr .75fr 1fr 1fr 1fr 1fr}
+.scanner-row{display:grid;align-items:center;min-height:48px;background:#fff;border-bottom:1px solid #d5d9df;font:700 13px var(--mono);color:#111}
+.scanner-row>div{padding:8px 10px;border-right:1px solid #d5d9df;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.scanner-rank{text-align:center}.scanner-match{color:var(--green)!important}.scanner-near{color:var(--orange)!important}
+.scanner-note{padding:8px 24px;color:#111;opacity:.7;font:600 10px var(--mono)}
+.legend{display:flex;gap:20px;align-items:center;padding:12px 24px;color:#111;font:600 10px var(--mono);opacity:.8}.sw{width:10px;height:10px;border-radius:2px;display:inline-block;margin-right:5px}.sw.red{background:var(--red)}.sw.orange{background:var(--orange)}
+
+.day-movers{margin-top:28px}.movers-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:26px;padding:0 24px}.movers-panel{background:#0b0f15;border:2px solid #29313d;border-radius:10px;padding:0 8px 10px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.22)}.movers-title{margin:0 -8px 10px;padding:15px 14px;background:#fff;color:#111;font:900 23px var(--mono);letter-spacing:.04em;text-align:center}.panel-icon{width:22px;height:22px;margin-left:4px;vertical-align:-5px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.trend-icon{display:inline-block;width:19px;height:19px;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}.up-title{background:#20c463!important;color:#071009!important}.down-title{background:#d71920!important;color:#fff!important}.mover-row{display:grid;grid-template-columns:42px 1fr;align-items:center;min-height:62px;margin:7px 2px;padding:7px 10px;background:#111722;border:1px solid #29313d;border-radius:8px;font:900 18px var(--mono);color:#f2f4f7}.mover-row:hover{background:#171e2a;border-color:#465367}.mover-rank{font-size:20px;text-align:center;color:#fff}.mover-main{display:grid;grid-template-columns:86px minmax(120px,1fr) 112px 30px 82px 88px;align-items:center;gap:10px;min-width:0}.mover-ticker{display:flex;align-items:center;gap:5px;min-width:0;overflow:hidden;font-size:14px;font-weight:900;text-align:left;white-space:nowrap}.mover-logo{width:22px;height:22px;flex:0 0 22px;object-fit:contain;border-radius:4px;background:#f2f4f7}.mover-logo-fallback{display:none;width:22px;height:22px;flex:0 0 22px;align-items:center;justify-content:center;border-radius:4px;background:#29313d;color:#fff;font:800 10px var(--mono)}.mover-ticker-text{overflow:hidden;text-overflow:ellipsis}.mover-company{font-size:14px;font-weight:800;opacity:.92;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}.mover-abs{font-size:16px;font-weight:900;text-align:right}.mover-price{font-size:18px;font-weight:900;text-align:right}.mover-icon{font-size:22px;line-height:1;text-align:center}.mover-pct{font-size:18px;font-weight:900;text-align:right}.mover-empty{padding:24px;color:#fff;opacity:.65;font:600 12px var(--mono)}
+@media(max-width:1250px){.mover-main{grid-template-columns:76px minmax(100px,1fr) 100px 28px 72px 76px;gap:7px}.mover-company{font-size:13px}.mover-price,.mover-pct{font-size:16px}.mover-abs{font-size:14px}}
+@media(max-width:1000px){.movers-grid{grid-template-columns:1fr}}
+
+.foot{padding:0 24px;color:#111;opacity:.65;font:600 9px var(--mono);line-height:1.7}
+.toast-wrap{position:fixed;right:24px;bottom:24px;z-index:100;width:440px;display:flex;flex-direction:column;gap:10px;pointer-events:none}
+.toast{pointer-events:auto;background:#21090d;border:3px solid var(--red);border-radius:8px;padding:14px 16px;box-shadow:0 0 30px rgba(255,38,63,.4);color:#fff}
+.toast-title{font:900 18px var(--mono);margin-bottom:7px}.toast-line{font:800 14px var(--mono);line-height:1.55}
+.col-drag-over{background:#2a3341!important}
+@media(max-width:1200px){
+ header{grid-template-columns:1fr;gap:12px}.markets{grid-row:auto;min-width:0;flex-wrap:wrap}.head-right{justify-self:start}.thead{top:0}.cash-box{min-width:140px}
+}
+
+@media(max-width:900px){
+ :root{--header-height:72px}
+ header{height:auto;min-height:var(--header-height);grid-template-columns:1fr;gap:5px;padding:5px 8px}
+ .brand{gap:6px}.brand-icon{font-size:21px}.brand-title{font-size:17px}.brand-sub{display:none}
+ .markets{display:flex!important;width:100%!important;min-width:0!important;justify-content:center;overflow:hidden}
+ .wallstreet-box{min-width:0!important;width:100%!important;max-width:100%!important;font-size:11px;padding:5px 7px}
+ .wallstreet-box .ws-live,.wallstreet-box .ws-stats{font-size:10px}
+ .wallstreet-box .ws-time{font-size:9px}
+ .head-right{gap:4px;justify-self:center;flex-wrap:wrap;width:100%;max-width:none}
+ .head-right .live{display:inline!important;font-size:10px}
+ .cash-top{min-width:112px;padding:4px 7px}.cash-top-label{font-size:9px}.cash-top-value{font-size:16px}
+ .btn,.upload{padding:6px 7px;font-size:9px}
+ main{padding:0 0 30px}
+ .dashboard-fixed{top:var(--header-height)}
+ .topline{padding:7px 8px 8px}
+ .section-title{font-size:16px}
+ .update{font-size:10px!important}.update #updated,.update #next{font-size:10px!important}
+ .toolbar{padding:0 8px 8px}
+ .portfolio-metrics{padding:0 8px 8px}
+ .hub-row{padding:4px 8px 16px}
+ .portfolio-table-wrap{height:calc(100vh - 210px)}
+}
+
+/* v50 — Scanner movement colors + larger update timestamp */
+.update{font-size:22px!important;font-weight:900!important;line-height:1.35!important;opacity:1!important}
+.update #updated,.update #next{font-size:22px!important;font-weight:900!important}.clock-date{display:flex;gap:14px;justify-content:flex-end;align-items:baseline;margin-bottom:4px}.clock-date #clock{font:900 28px var(--mono);color:#39ff14}.clock-date #dateNow{font:900 20px var(--mono);color:#f2f4f7}
+.scanner .scanner-row>div.redtxt{color:#ffd21f!important}
+.scanner .scanner-row>div.greentxt{color:var(--green)!important}
+.scanner .scanner-row>div.rsi-low{color:#fff!important;font-weight:900!important}
+.scanner .scanner-row>div.scanner-match{color:var(--green)!important}
+.scanner .scanner-row>div.scanner-near{color:var(--orange)!important}
+
+/* v46 — Scanner fully dark */
+.scanner{background:#080808!important;color:#fff!important;border:1px solid #222!important;padding:0 0 12px!important}
+.scanner .section-title,.scanner .section-sub{color:#fff!important}
+.scanner .scanner-head,.scanner .scanner-row,.scanner .scanner-table,.scanner .scanner-grid,.scanner .scanner-body{background:#080808!important;color:#fff!important}
+.scanner .scanner-head>div{background:#080808!important;color:#fff!important;font-weight:900!important;font-size:16px!important;text-align:center!important}
+.scanner .scanner-row>div{color:#fff!important;text-align:center!important;vertical-align:middle!important}
+.scanner .scanner-row{border-bottom:1px solid #222!important}
+.scanner .ticker{background:transparent!important;color:#39ff14!important;font-weight:900!important}
+
+.wallstreet-box{min-width:520px;max-width:760px;padding:10px 16px;border:1px solid var(--border);border-radius:10px;background:rgba(255,255,255,.025);font-weight:800;line-height:1.35;white-space:pre-line;text-align:center}.wallstreet-box .ws-live{font-size:15px}.wallstreet-box .ws-muted{opacity:.9}.wallstreet-box .ws-stats{font-size:14px;letter-spacing:.1px}.wallstreet-box .ws-time{font-size:13px;opacity:.9}
+
+/* Fila central: BAJADAS (izquierda) · Sectores Wall Street (centro) · SUBIDAS (derecha) */
+.hub-row{display:grid;grid-template-columns:minmax(690px,1fr) minmax(690px,1fr) minmax(690px,1fr);gap:22px;align-items:start;padding:4px 24px 26px;max-width:2260px;margin:0 auto;overflow-x:auto}
+.hub-side{min-width:690px}
+.hub-side .movers-title{margin:0 0 10px}
+.hub-side .mover-main{grid-template-columns:70px minmax(150px,1fr) 130px 30px 90px 100px}
+.hub-center .sector-main{grid-template-columns:72px minmax(160px,1fr) 118px 28px 96px}
+.hub-center{max-width:none;margin:0;padding:0;min-width:690px}
+@media(max-width:1400px){.hub-row{grid-template-columns:1fr;max-width:640px;overflow-x:visible}.hub-side{min-width:0}.hub-side .mover-main{grid-template-columns:86px minmax(120px,1fr) 112px 30px 82px 88px}.hub-center{min-width:0}.hub-center .sector-main{grid-template-columns:64px minmax(100px,1fr) 92px 24px 70px}}
+
+/* Tabla de sectores Wall Street — centrada, encima de la tabla de cartera */
+.sector-wrap{background:#0b0f15;border:2px solid #29313d;border-radius:10px;padding:0 8px 10px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.22)}
+.sector-title{margin:0 -8px 10px;padding:15px 14px;background:#fff;color:#111;font:900 23px var(--mono);letter-spacing:.04em;text-align:center}
+.sector-row{display:grid;grid-template-columns:36px 1fr;align-items:center;min-height:51px;margin:5px 2px;padding:6px 10px;background:#111722;border:1px solid #29313d;border-radius:8px;font:900 16px var(--mono);color:#f2f4f7}
+.sector-row:hover{background:#171e2a;border-color:#465367}
+.sector-rank{font-size:16px;text-align:center;color:#fff}
+.sector-main{display:grid;grid-template-columns:72px minmax(120px,1fr) 104px 26px 80px;align-items:center;gap:9px;min-width:0}
+.sector-main .s-ticker{font-size:16px;font-weight:900;text-align:left;color:#fff}
+.sector-main .s-name{font:800 14px var(--sans);color:#22c55e;opacity:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+.sector-main .s-usd{font-size:15px;font-weight:900;text-align:right;color:#39c6ff}
+.sector-main .s-icon{font-size:17px;line-height:1;text-align:center}
+.sector-main .s-pct{font-size:15px;font-weight:900;text-align:right}
+.sector-empty{padding:24px;color:#fff;opacity:.65;font:600 12px var(--mono)}
+.sector-row.is-vix .s-name{color:#ff8fa3}
+@media(max-width:1250px){.sector-main{grid-template-columns:64px minmax(100px,1fr) 92px 24px 70px;gap:7px}.sector-main .s-name{font-size:13px}.sector-main .s-usd,.sector-main .s-pct{font-size:14px}}
+</style>
+<style>
+/* Personalización solicitada: tickers verdes sobre negro, números grandes y negativos amarillos */
+.row .ticker{background:transparent!important;color:#39ff14!important;font-weight:900!important;font-size:23px!important}
+.row .num{font-size:18px!important}
+.row .price{font-size:20px!important;font-weight:900!important}
+.row .redtxt,.row .pnl-neg{color:#ffd21f!important}.row .rsi-low{color:#fff!important}
+</style>
+
+<style>
+/* v6 — panel supérieur fijo + solo el cuerpo de la cartera con scroll vertical */
+:root{--header-height:112px}
+header{height:var(--header-height);min-height:var(--header-height);position:sticky;top:0;z-index:40}
+.dashboard-fixed{position:sticky;top:var(--header-height);z-index:30;background:var(--bg);border-bottom:2px solid var(--grid);padding-bottom:0;box-shadow:0 3px 10px rgba(0,0,0,.18)}
+.dashboard-fixed .topline{background:var(--bg)}
+.dashboard-fixed .toolbar{background:var(--bg)}
+.dashboard-fixed .portfolio-metrics{background:var(--bg)}
+.portfolio-table-wrap{height:calc(100vh - 330px);min-height:320px;overflow-y:auto;overflow-x:auto;overscroll-behavior:contain}
+.portfolio-table-wrap .thead{position:sticky;top:0;z-index:25}
+.portfolio-table-wrap .table{min-width:2850px}
+.thead>div{z-index:26}
+/* La variación negativa/descensos se muestran en amarillo */
+.redtxt,.down,.pnl-neg{color:#ffd21f!important}.rsi-low{background:#d71920!important;color:#fff!important;font-weight:900!important;border-radius:4px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+.rsi-low,.row .rsi-low,.scanner .scanner-row>div.rsi-low{background:#d71920!important;color:#fff!important}
+
+[hidden]{display:none!important}
+.alloc-panel{background:#0d1118;border:1px solid #29313d;border-radius:8px;padding:16px 18px;margin:0 22px 14px}
+.analysis-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;gap:14px;margin:0 22px 14px}
+.analysis-row .alloc-panel{width:100%;margin:0;padding:10px 12px}
+.analysis-row .scanner-alert{width:100%;margin:0}
+.analysis-row .alloc-panel h3{font-size:14px}
+.analysis-row .alloc-panel .sub{margin:2px 0 7px;font-size:10px}
+.analysis-row .alloc-stack{height:12px}
+.analysis-row .alloc-leg{margin:7px 0 8px;gap:4px 10px;font-size:11px}
+.analysis-row .alloc-row{grid-template-columns:78px 1fr 90px;margin:5px 0;font-size:11px}
+.analysis-row .alloc-track{height:7px}
+.analysis-row .scanner-alert-head{padding:8px 10px}
+.analysis-row .scanner-alert-title{font-size:14px}
+.analysis-row .scanner-alert-grid{padding:7px;gap:6px}
+.analysis-row .scanner-alert-row{grid-template-columns:minmax(90px,1fr) 72px 82px 82px;gap:5px;padding:6px 7px;font-size:11px}
+.alloc-panel h3{margin:0;font:700 16px var(--sans);color:#f2f4f7}.alloc-panel .sub{font:500 12px var(--sans);opacity:.65;margin:3px 0 12px}
+.alloc-stack{display:flex;height:22px;gap:2px;border-radius:4px;overflow:hidden}.alloc-stack div{min-width:3px}
+.alloc-leg{display:flex;flex-wrap:wrap;gap:6px 18px;margin:10px 0 14px;font:500 13px var(--sans)}.alloc-leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}.alloc-leg b{font-weight:700;color:#f2f4f7}
+.alloc-row{display:grid;grid-template-columns:90px 1fr 110px;gap:10px;align-items:center;margin:9px 0;font:600 13px var(--mono)}
+.alloc-track{height:10px;border-radius:5px;background:#1a212c;overflow:hidden}.alloc-track div{height:100%;border-radius:5px}
+.alloc-row span:last-child{text-align:right}
+.evo{position:fixed;inset:0;background:rgba(5,7,11,.96);z-index:100;overflow:auto;padding:22px 24px}
+.evo-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.evo-note{font:600 12px var(--mono);opacity:.7;margin:10px 0}
+.evo-kpis{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.evo-kpi{background:#0d1118;border:1px solid #29313d;border-radius:6px;padding:8px 12px;min-width:170px}
+.evo-kpi b{display:block;font:700 11px var(--mono);opacity:.75;letter-spacing:.04em}
+.evo-kpi span{font:800 22px var(--mono)}
+.evo-chart{background:radial-gradient(ellipse at 82% 0%,rgba(57,198,255,.07),transparent 42%),linear-gradient(145deg,#111823,#0b0f15 68%);border:1px solid #293646;border-radius:12px;padding:18px 20px;margin-bottom:14px;box-shadow:0 12px 32px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.025)}
+.evo-chart svg{width:100%;height:auto;display:block;overflow:visible}
+.evo-chart text{fill:#91a0b2;font:600 11px 'IBM Plex Mono',monospace}
+.evo-chart-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px}
+.evo-chart-heading b{display:block;color:#f2f4f7;font:700 15px var(--sans)}
+.evo-chart-heading small{display:block;color:#91a0b2;font:600 10px var(--mono);letter-spacing:.1em;margin-top:4px}
+.evo-chart-current{flex:0 0 auto;padding:7px 11px;border:1px solid rgba(255,210,31,.27);border-radius:8px;background:rgba(255,210,31,.07);color:#ffd21f;font:700 13px var(--mono);white-space:nowrap}
+.evo-legend{display:flex;gap:9px;flex-wrap:wrap;font:600 11px var(--mono);margin-top:8px}
+.evo-legend span{padding:7px 9px;border:1px solid #27313f;border-radius:7px;background:rgba(255,255,255,.02);color:#c3ccd8}
+.evo-legend i{display:inline-block;width:14px;height:3px;margin-right:6px;vertical-align:middle;border-radius:2px}
+.evo-axis{stroke:#425064;stroke-width:1}
+.evo-gridline{stroke:#293646;stroke-width:1;stroke-dasharray:3 6}
+.evo-guide{stroke:#ffd21f;stroke-width:1;stroke-dasharray:4 5;opacity:.5}
+.evo-chart text.evo-current-label{fill:#ffd21f}
+.evo-marker{stroke:#0d1118;stroke-width:3}
+.evo-chart-point{stroke:#111823;stroke-width:2}
+.evo-series-area{pointer-events:none}
+.evo-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:14px;margin-bottom:14px}.evo-grid .evo-chart{margin-bottom:0}
+.evo-tw{overflow-x:auto;border:1px solid #29313d;border-radius:6px}
+.evo-table{border-collapse:collapse;width:100%;font:600 13px var(--mono)}
+.evo-table th{background:#fff;color:#111;padding:9px 12px;white-space:nowrap;text-align:right;position:sticky;top:0}
+.evo-table th:first-child,.evo-table td:first-child{text-align:left}
+.evo-table td{padding:8px 12px;border-bottom:1px solid #29313d;text-align:right;white-space:nowrap}
+.evo-table tr:hover td{background:#121823}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#f2f4f7;color:#111;padding:12px 18px;border-radius:6px;font:700 13px var(--mono);z-index:200;max-width:min(900px,92vw);box-shadow:0 6px 24px rgba(0,0,0,.5)}
+.toast.err{background:#ffd21f}
+.scanner-alert{margin:0 24px 16px;border:1px solid #29313d;border-radius:8px;background:#0d1118;overflow:hidden}
+.scanner-alert-head{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:#141a24;border-bottom:1px solid #29313d}
+.scanner-alert-title{font:900 16px var(--mono);color:#f2f4f7}
+.scanner-alert-count{display:inline-flex;align-items:center;justify-content:center;min-width:32px;height:26px;margin-left:8px;padding:0 8px;border-radius:5px;background:var(--red);color:#fff;font:900 13px var(--mono)}
+.scanner-alert-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px}
+.scanner-alert-row{display:grid;grid-template-columns:minmax(90px,1fr) 100px 100px 100px;align-items:center;gap:8px;padding:8px 10px;border:1px solid #29313d;border-radius:6px;background:#111722;font:800 13px var(--mono)}
+.scanner-alert-row .ticker{font-size:15px!important;text-align:left!important}
+.scanner-alert-row .company{font-size:11px!important;text-align:left!important}
+.scanner-alert-name{display:flex;align-items:center;gap:8px;min-width:0}
+.scanner-alert-logo{width:30px;height:30px;flex:0 0 30px;object-fit:contain;border-radius:5px;background:#f2f4f7}
+.scanner-alert-logo-fallback{display:none;width:30px;height:30px;flex:0 0 30px;align-items:center;justify-content:center;border-radius:5px;background:#29313d;color:#fff;font:900 11px var(--mono)}
+.scanner-alert-company{min-width:0}
+.scanner-alert-row span{text-align:right}
+@media(max-width:900px){
+.evo{padding:12px 10px}
+.evo-head{align-items:flex-start}
+.evo-head .section-title{font-size:14px}
+.evo-chart{padding:12px 10px;border-radius:9px}
+.evo-chart-heading b{font-size:13px}
+.evo-chart-current{font-size:11px;padding:6px 8px}
+.evo-chart text{font-size:10px}
+.evo-legend{gap:6px}
+.evo-legend span{font-size:10px;padding:6px 7px}
+.evo-grid{grid-template-columns:1fr}
+.analysis-row{grid-template-columns:1fr;margin:0 8px 12px}
+.analysis-row .alloc-panel{padding:8px 10px}
+.analysis-row .scanner-alert-row{grid-template-columns:minmax(90px,1fr) repeat(3,74px)}
+.scanner-alert{margin:0 8px 12px}
+.scanner-alert-grid{grid-template-columns:1fr;padding:6px}
+.scanner-alert-row{grid-template-columns:minmax(90px,1fr) repeat(3,74px);gap:4px;padding:7px 6px;font-size:10px}
+.scanner-alert-row .ticker{font-size:12px!important}
+.scanner-alert-row .company{font-size:9px!important}
+.scanner-alert-logo,.scanner-alert-logo-fallback{width:24px;height:24px;flex-basis:24px}
+}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand"><div class="brand-icon">📊</div><div><div class="brand-title">Bolsa Dashboard</div><div class="brand-sub">XTB · PORTFOLIO MONITOR · v52</div></div></div>
+ <div class="markets">
+   <div class="wallstreet-box" id="wallStreetBox"></div>
+ </div>
+ <div class="head-right">
+   <div class="cash-top"><div class="cash-top-label">CASH DISPONIBLE</div><div class="cash-top-value" id="cashTop">—</div></div>
+   <div class="live"><span class="dot"></span><span id="count">—</span> POSICIONES</div>
+   <label class="upload">EXCEL<input id="file" type="file" accept=".xlsx,.xlsm,.zip" hidden></label>
+   <label class="upload daily-upload">EXCEL DÍA<input id="dailyFile" type="file" accept=".xlsx,.xlsm,.zip" hidden></label>
+   <button class="btn" onclick="notifyPermission()">🔔 AVISOS</button>
+   <button class="btn" id="evoBtn" onclick="openEvo()">📈 EVOLUCIÓN</button>
+ </div>
+</header>
+
+<main>
+ <div class="dashboard-fixed">
+ <section class="topline">
+  <div><div class="section-title">Compañías de mi portafolio <span class="alert-count" id="alertCount">0</span><span class="alert-count rsi-alert-count" id="rsiAlertBadge">RSI ≤ 30: <b id="rsiAlertCount">0</b></span></div></div>
+  <div class="update">ACTUALIZACIÓN<br><span id="updated">—</span><br><span id="next">Próxima: —</span></div>
+ </section>
+ <div class="toolbar">
+  <input class="search" id="search" placeholder="Buscar empresa o ticker…">
+  <div class="filters"><button class="filter active" data-f="all">TODOS</button><button class="filter" data-f="STOCK">ACCIONES</button><button class="filter" data-f="ETF">ETF / ETN / ETC</button><button class="filter" data-f="CRYPTO">CRYPTO</button><button class="filter" data-f="alerts">−15% ALERTAS</button><button class="filter" data-f="scanner31">ESCÁNER RSI ≤31 / SMA200</button></div>
+  <button class="filter" id="rsi30Btn" data-f="rsi30" onclick="showRSI30()">RSI ≤ 30</button>
+ </div>
+ <div id="msg" class="msg"></div>
+ <div class="portfolio-metrics">
+  <div class="metric"><div class="metric-label">VALOR CARTERA</div><div class="metric-value" id="portfolioValue">—</div></div>
+  <div class="metric"><div class="metric-label">P/G CARTERA</div><div class="metric-value" id="portfolioPnl">—</div></div>
+  <div class="metric"><div class="metric-label">CAPITAL INVERTIDO</div><div class="metric-value" id="portfolioInvested">—</div></div>
+ </div>
+ </div>
+
+ <div class="analysis-row">
+ <section class="alloc-panel" id="allocPanel"></section>
+ <section class="scanner-alert" id="scannerAlert">
+  <div class="scanner-alert-head">
+   <div class="scanner-alert-title">ESCÁNER · RSI ≤31 + PRECIO BAJO SMA200 <span class="scanner-alert-count" id="scannerAlertCount">0</span></div>
+  </div>
+  <div class="scanner-alert-grid" id="scannerAlertRows"></div>
+ </section>
+ </div>
+
+ <section class="hub-row">
+  <div class="movers-panel hub-side">
+   <div class="movers-title down-title">BAJADAS <svg class="panel-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l6 6 4-4 6 8M14 17h6v-6"/></svg></div>
+   <div id="losers"></div>
+  </div>
+  <section class="sector-wrap hub-center">
+   <div class="sector-title">SECTORES WALL STREET <svg class="panel-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l9-6 9 6M5 10h14M6 10v9m4-9v9m4-9v9m4-9v9M4 20h16"/></svg></div>
+   <div id="sectorRows"></div>
+  </section>
+  <div class="movers-panel hub-side">
+   <div class="movers-title up-title">SUBIDAS <svg class="panel-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l6-6 4 4 6-8m-6 0h6v6"/></svg></div>
+   <div id="winners"></div>
+  </div>
+ </section>
+
+ <section class="table-wrap portfolio-table-wrap"><div class="table">
+  <div class="thead" id="thead"></div>
+  <div id="rows"></div>
+ </div></section>
+
+ <section class="section">
+  <div class="topline"><div><div class="section-title">Alertas −15%</div></div></div>
+  <section class="table-wrap"><div class="table">
+   <div class="thead"><div>TICKER</div><div>PRECIO</div><div>CAMBIO</div><div>ACCIONES</div><div>MEDIA</div><div>MEDIA → HOY</div><div>ÚLT. COMPRA</div><div>P/G €</div><div>P/G %</div><div>MIN 52S</div><div>MAX 52S</div><div>SMA 200</div><div title="TradingView · RSI 14 · 1D · cierre">RSI</div><div>PER</div><div>−15%</div><div>YIELD</div><div>DIV.</div><div>SECTOR</div><div>VALOR €</div></div>
+   <div id="alertRows"></div>
+  </div></section>
+ </section>
+
+ <div class="legend"><span><i class="sw red"></i>−15% o peor</span><span><i class="sw orange"></i>menos de −15%</span><span>Datos de mercado: TradingView · XTB</span></div>
+ <div class="foot">Los avisos visuales duran 2 minute.</div>
+</main>
+<div id="toastWrap" class="toast-wrap"></div>
+
+<div id="evo" class="evo" hidden><div class="evo-head"><div class="section-title">Evolución de la cartera · desde el primer movimiento hasta hoy</div><button class="btn" onclick="closeEvo()">✕ CERRAR</button></div><div id="evoBody"></div></div>
+<div id="toast" class="toast" hidden></div>
+<script>
+let DATA=[],filter='all',timer=null,nextAt=0;
+const DEFAULT_COLS=['ticker','sector','price','pct','volume','avg_price','avg_to_today','pnl_eur','pnl_pct','position_value_eur','last_buy','per','rsi','sma200','min_52w','max_52w','threshold','dividend_yield','dividend_rate'];
+let COLS=loadJson('xtb_cols_v48',DEFAULT_COLS);
+if(!Array.isArray(COLS)||COLS.length!==DEFAULT_COLS.length) COLS=[...DEFAULT_COLS];
+const DEFAULT_WIDTHS=[150,170,125,115,105,115,125,110,105,115,125,85,85,95,110,110,100,110,115];
+let COL_WIDTHS=loadJson('xtb_col_widths_v48',DEFAULT_WIDTHS);
+if(!Array.isArray(COL_WIDTHS)||COL_WIDTHS.length!==COLS.length) COL_WIDTHS=[...DEFAULT_WIDTHS];
+function colTemplate(){return COL_WIDTHS.map(w=>Math.max(70,Number(w)||100)+'px').join(' ')}
+function applyColTemplate(){document.documentElement.style.setProperty('--col-template',colTemplate())}
+applyColTemplate();
+let ROW_ORDER=loadJson('xtb_row_order_v45',[]);
+let knownHits=loadJson('xtb_hits',{}), knownRsi=loadJson('xtb_rsi_hits',{}), knownScanner31=loadJson('xtb_scanner31',{}), toastTimers={};
+
+function loadJson(k,def){try{const x=JSON.parse(localStorage.getItem(k)||'null');return x??def}catch{return def}}
+function saveJson(k,v){localStorage.setItem(k,JSON.stringify(v))}
+const euro=x=>x==null?'—':Number(x).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2});
+const pct=x=>x==null?'—':(x>=0?'+':'')+Number(x).toFixed(2)+'%';
+const money=(x,c)=>x==null?'—':`${euro(x)}${c?' '+esc(c):''}`;
+const pe=x=>x==null?'—':Number(x)<0?'N/M':Number(x).toFixed(2);
+const divYield=x=>x==null?'—':(Number(x)>0&&Number(x)<1?Number(x)*100:Number(x)).toFixed(2)+'%';
+function esc(s){return String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]))}
+function fmtDate(ts){if(!ts)return '—';try{return new Date(Number(ts)*1000).toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit',year:'numeric'})}catch{return '—'}}
+function toneDrop(x){if(x==null)return '';if(x<0)return 'redtxt';return ''}
+function rsiClass(x){if(x==null)return '';if(Number(x)<=30)return 'rsi-low';if(Number(x)>70)return 'rsi-high';return ''}
+function cell(col,r){
+ const tone='', perVal=r.per!=null?r.per:r.forward_per;
+ switch(col){
+  case'ticker':{const ini=esc(String(r.name||r.ticker||'?').trim().charAt(0).toUpperCase());const domain=r.website?String(r.website).replace(/^https?:\/\//i,'').split('/')[0].trim():'';const fallback=domain?`https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=96`:'';const logo=r.logo_url||fallback;return `<div class="ticker-block"><div class="ticker-line"><span class="logo-wrap">${logo?`<img src="${esc(logo)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="${fallback?`this.onerror=null;this.src='${esc(fallback)}'`:`this.style.display='none';this.nextElementSibling.style.display='inline-flex'`}"><span class="logo-fallback">${ini}</span>`:`<span class="logo-fallback" style="display:inline-flex">${ini}</span>`}</span><span class="ticker-text"><span class="ticker ${tone}">${esc(r.ticker)}</span></span></div><div class="company">${esc(r.name)}</div></div>`;}
+  case'price':return `<div class="num price">${money(r.price,r.currency)}</div>`;
+  case'pct':return `<div class="num ${r.pct<0?'redtxt':r.pct>0?'greentxt':''}">${pct(r.pct)}</div>`;
+  case'volume':return `<div class="num">${r.category==='CRYPTO'?Number(r.volume).toLocaleString('es-ES',{maximumFractionDigits:6}):euro(r.volume)}</div>`;
+  case'avg_price':return `<div class="num">${money(r.avg_price,r.currency)}</div>`;
+  case'avg_to_today':{const d=(r.price!=null&&r.avg_price!=null)?(Number(r.price)-Number(r.avg_price)):null;return `<div class="num ${d!=null&&d<0?'redtxt':d!=null&&d>0?'greentxt':''}">${d==null?'—':(d>=0?'+':'')+money(Math.abs(d),r.currency)}</div>`;}
+  case'last_buy':return `<div class="num">${money(r.last_buy,r.currency)}</div>`;
+  case'pnl_eur':return `<div class="num pnl ${r.pnl_eur!=null&&r.pnl_eur<0?'pnl-neg':r.pnl_eur>0?'pnl-pos':''}">${r.pnl_eur==null?'—':(r.pnl_eur>=0?'+':'')+euro(r.pnl_eur)+' €'}</div>`;
+  case'pnl_pct':return `<div class="num pnl ${r.pnl_pct!=null&&r.pnl_pct<0?'pnl-neg':r.pnl_pct>0?'pnl-pos':''}">${r.pnl_pct==null?'—':(r.pnl_pct>=0?'+':'')+Number(r.pnl_pct).toFixed(2)+'%'}</div>`;
+  case'min_52w':return `<div class="num">${money(r.min_52w,r.currency)}</div>`;
+  case'max_52w':return `<div class="num">${money(r.max_52w,r.currency)}</div>`;
+  case'sma200':return `<div class="num">${money(r.sma200,r.currency)}</div>`;
+  case'rsi':return `<div class="num ${rsiClass(r.rsi)}">${r.rsi==null?'—':Number(r.rsi).toFixed(2)}</div>`;
+  case'per':return `<div class="num">${pe(perVal)}</div>`;
+  case'threshold':return `<div class="num">${r.threshold==null?'—':(r.hit?`<span class="alert-box">${money(r.threshold,r.currency)}</span>`:`<span>${money(r.threshold,r.currency)}</span>`)}</div>`;
+  case'dividend_yield':return `<div class="num">${divYield(r.dividend_yield)}</div>`;
+  case'dividend_rate':return `<div class="num">${r.dividend_rate==null?'—':money(r.dividend_rate,r.currency)}</div>`;
+    case'sector':return `<div class="sector">${esc(r.sector||'—')}</div>`;
+  case'position_value_eur':return `<div class="num weight">${r.position_value_eur==null?'—':euro(r.position_value_eur)+' €'}</div>`;
+ }
+ return '<div>—</div>';
+}
+function rowHtml(r,index,drag=true){
+ return `<div class="row ${r.hit?'alert':''}" draggable="${drag}" data-ticker="${esc(r.ticker)}" data-index="${index}">${COLS.map(c=>cell(c,r)).join('')}</div>`;
+}
+function orderRows(arr){
+ const rank=new Map(ROW_ORDER.map((t,i)=>[t,i]));
+ return [...arr].sort((a,b)=>{
+   const ra=rank.has(a.ticker)?rank.get(a.ticker):999999, rb=rank.has(b.ticker)?rank.get(b.ticker):999999;
+   if(ra!==rb)return ra-rb;
+   return (b.hit-a.hit)||((a.drop_pct??999)-(b.drop_pct??999))||a.ticker.localeCompare(b.ticker)
+ });
+}
+function renderHead(){
+ const h=document.getElementById('thead');
+ const labels={ticker:'TICKER',price:'PRECIO',pct:'CAMBIO',volume:'ACCIONES',avg_price:'MEDIA',avg_to_today:'MEDIA → HOY',last_buy:'ÚLT. COMPRA',pnl_eur:'P/G €',pnl_pct:'P/G %',min_52w:'MIN 52S',max_52w:'MAX 52S',sma200:'SMA 200',rsi:'RSI',per:'PER',threshold:'−15%',dividend_yield:'YIELD',dividend_rate:'DIV.',sector:'SECTOR',position_value_eur:'VALOR €'};
+ h.innerHTML=COLS.map(c=>`<div draggable="true" data-col="${c}">${labels[c]}<span class="col-resizer" data-resize="${c}"></span></div>`).join('');
+ applyColTemplate();
+ bindColumnDnD();
+ bindColumnResize();
+}
+function bindColumnDnD(){
+ let from=null;
+ document.querySelectorAll('#thead>div').forEach(el=>{
+  el.ondragstart=e=>{if(e.target.classList.contains('col-resizer')){e.preventDefault();return}from=el.dataset.col;e.dataTransfer.setData('text/plain',from)}
+  el.ondragover=e=>{e.preventDefault();el.classList.add('col-drag-over')}
+  el.ondragleave=()=>el.classList.remove('col-drag-over')
+  el.ondrop=e=>{
+   e.preventDefault();el.classList.remove('col-drag-over');const to=el.dataset.col;if(!from||from===to)return;
+   const a=COLS.indexOf(from),b=COLS.indexOf(to);if(a<0||b<0)return;
+   const movedWidth=COL_WIDTHS[a];COLS.splice(a,1);COLS.splice(b,0,from);COL_WIDTHS.splice(a,1);COL_WIDTHS.splice(b,0,movedWidth);
+   saveTableStructure();render();
+  }
+ });
+}
+function bindColumnResize(){
+ document.querySelectorAll('#thead .col-resizer').forEach(handle=>{
+  handle.onmousedown=e=>{
+   e.preventDefault();e.stopPropagation();
+   const col=handle.dataset.resize, idx=COLS.indexOf(col); if(idx<0)return;
+   const startX=e.clientX,startW=COL_WIDTHS[idx];handle.classList.add('active');
+   const move=ev=>{const w=Math.max(70,startW+(ev.clientX-startX));COL_WIDTHS[idx]=Math.round(w);applyColTemplate();};
+   const up=()=>{handle.classList.remove('active');document.removeEventListener('mousemove',move);document.removeEventListener('mouseup',up);saveTableStructure();};
+   document.addEventListener('mousemove',move);document.addEventListener('mouseup',up);
+  };
+ });
+}
+function bindRowDnD(){
+ let dragged=null;
+ document.querySelectorAll('#rows .row').forEach(el=>{
+  el.ondragstart=()=>{dragged=el;el.classList.add('dragging')}
+  el.ondragend=()=>{el.classList.remove('dragging');dragged=null}
+  el.ondragover=e=>e.preventDefault()
+  el.ondrop=e=>{
+   e.preventDefault();if(!dragged||dragged===el)return;
+   const ids=[...document.querySelectorAll('#rows .row')].map(x=>x.dataset.ticker);
+   const from=ids.indexOf(dragged.dataset.ticker),to=ids.indexOf(el.dataset.ticker);if(from<0||to<0)return;
+   ids.splice(from,1);ids.splice(to,0,dragged.dataset.ticker);
+   const existing=new Set(ROW_ORDER);ROW_ORDER=ids.concat(ROW_ORDER.filter(x=>!ids.includes(x)));saveTableStructure();render();
+  }
+ });
+}
+function saveTableStructure(){
+ saveJson('xtb_cols_v48',COLS);
+ saveJson('xtb_col_widths_v48',COL_WIDTHS);
+ saveJson('xtb_row_order_v45',ROW_ORDER);
+}
+function showRSI30(){
+ filter='rsi30';
+ document.querySelectorAll('.filter').forEach(x=>x.classList.remove('active'));
+ const b=document.getElementById('rsi30Btn'); if(b)b.classList.add('active');
+ render();
+}
+function resetLayout(){
+ localStorage.removeItem('xtb_cols_v48');
+ localStorage.removeItem('xtb_col_widths_v48');
+ localStorage.removeItem('xtb_row_order_v45');
+ COLS=[...DEFAULT_COLS];COL_WIDTHS=[...DEFAULT_WIDTHS];ROW_ORDER=[];
+ applyColTemplate();render();
+}
+setInterval(saveTableStructure,300000); // guarda la estructura cada 5 minutos
+function marketFmt(v,dec=2){return v==null?'—':Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function marketPct(v){return v==null?'—':(v>=0?'+':'')+Number(v).toFixed(2)+'%'}
+function setMarket(id,pid,item,dec=2){const el=document.getElementById(id),ch=document.getElementById(pid);if(!el||!ch)return;el.textContent=marketFmt(item&&item.price,dec);ch.textContent=marketPct(item&&item.pct);ch.className='market-chg '+((item&&item.pct)>=0?'up':'down')}
+function updateWallStreet(m){
+ const el=document.getElementById('wallStreetBox'); if(!el)return;
+ const now=new Date();
+ const day=now.getDay(); // 0=duminică, 6=sâmbătă
+ const mins=now.getHours()*60+now.getMinutes();
+ const pad=n=>String(n).padStart(2,'0');
+ const es=pad(now.getHours())+':'+pad(now.getMinutes());
+ const usDate=new Date(now.getTime()-6*60*60*1000);
+ const us=pad(usDate.getHours())+':'+pad(usDate.getMinutes());
+ const lineTime='🕒 '+es+' 🇪🇸 / '+us+' 🇺🇸';
+ const sp=(m&&m.sp500&&Number.isFinite(Number(m.sp500.pct)))?Number(m.sp500.pct):null;
+ const nas=(m&&m.nasdaq&&Number.isFinite(Number(m.nasdaq.pct)))?Number(m.nasdaq.pct):null;
+ const vix=(m&&m.vix&&Number.isFinite(Number(m.vix.pct)))?Number(m.vix.pct):null;
+ const fmt=p=>p==null?'—':(p>=0?'+':'')+p.toFixed(2)+'%';
+ const arrow=p=>p==null?'':(p>0?'📈':p<0?'📉':'');
+ if(day===0||day===6){
+   el.innerHTML='<div>🟥 Weekend 💤 Wall Street închis</div><div class="ws-time">'+lineTime+'</div>';
+   return;
+ }
+ if(mins<15*60+30){
+   const rem=15*60+30-mins;
+   const madrid=mins<9*60
+     ? '⚖️ Bolsa Madrid se deschide în '+Math.floor((9*60-mins)/60)+'h'+pad((9*60-mins)%60)+'m 🏦'
+     : mins<=17*60+30
+       ? '⚖️ Bolsa Madrid este 🟢 DESCHISĂ · se închide în '+Math.floor((17.5*60-mins)/60)+'h'+pad((17.5*60-mins)%60)+'m '
+       : '⚖️ Bolsa Madrid este 🔴 ÎNCHISĂ 💤';
+   el.innerHTML='<div>🕓 Wall Street se deschide în '+Math.floor(rem/60)+'h'+pad(rem%60)+'m ⏳</div><div class="ws-time">'+lineTime+'</div><div class="ws-muted">'+madrid+'</div>';
+   return;
+ }
+ if(mins<=22*60){
+   const ram=22*60-mins;
+   const ora=now.getHours()+now.getMinutes()/60;
+   const prog=Math.max(0,Math.min(7,Math.round(Math.max(0,ora-15.5))));
+   const bloc='🟩'.repeat(prog)+'⬜'.repeat(7-prog);
+   const madrid=mins<9*60
+     ? 'Se deschide în '+Math.floor((9*60-mins)/60)+'h'+pad((9*60-mins)%60)+'m ⏳'
+     : mins<=17*60+30
+       ? '🟢 DESCHISĂ · se închide în '+Math.floor((17.5*60-mins)/60)+'h'+pad((17.5*60-mins)%60)+'m '
+       : '🔴 ÎNCHISĂ 💤';
+   el.innerHTML='<div class="ws-live">🏦 Wall Street LIVE 🏦  •  ⏱️ Se închide în '+Math.floor(ram/60)+'h'+pad(ram%60)+'m</div><div>'+bloc+'  ('+prog+'/7h)</div><div>⚖️ Bolsa Madrid '+madrid+'</div><div class="ws-stats">S&amp;P '+fmt(sp)+arrow(sp)+' • NAS '+fmt(nas)+arrow(nas)+' • VIX '+fmt(vix)+arrow(vix)+'</div><div class="ws-time">'+lineTime+'</div>';
+   return;
+ }
+ el.innerHTML='<div>🏦 Wall Street s-a închis 💤</div><div class="ws-time">'+lineTime+'</div>';
+}
+function updateMarket(m){updateWallStreet(m)}
+function updatePortfolioMetrics(j){
+ const cash=j.cash_available!=null?Number(j.cash_available):0;
+ // Totales en vivo: valor de posiciones actuales + efectivo disponible.
+ const value=j.portfolio_value_eur!=null?Number(j.portfolio_value_eur):null;
+ const pnl=j.portfolio_pnl_eur!=null?Number(j.portfolio_pnl_eur):null;
+ const invested=j.portfolio_invested_eur!=null?Number(j.portfolio_invested_eur):null;
+ const set=(id,val,cls='')=>{const el=document.getElementById(id);if(!el)return;el.textContent=Number.isFinite(val)?euro(val)+' €':'—';el.className='metric-value '+cls};
+ set('portfolioValue',value);
+ set('portfolioPnl',pnl,pnl<0?'down':pnl>0?'up':'');
+ set('portfolioInvested',invested);
+ const ct=document.getElementById('cashTop');if(ct)ct.textContent=Number.isFinite(cash)?euro(cash)+' €':'—';
+}
+function notifyPermission(){if(!('Notification'in window)){alert('Este navegador no admite avisos de escritorio.');return}Notification.requestPermission().then(x=>alert(x==='granted'?'Avisos activados.':'Avisos no activados.'))}
+function showToast(rows15,rowsRsi,rowsScanner){
+ const wrap=document.getElementById('toastWrap');wrap.innerHTML='';
+ if(!rows15.length && !rowsRsi.length && !rowsScanner.length)return;
+ const box=document.createElement('div');box.className='toast';
+ const parts=[];
+ if(rows15.length){parts.push(`<div class="toast-title">🔴 ALERTA −15%</div>${rows15.slice(0,8).map(r=>`<div class="toast-line">${esc(r.ticker)} · ${esc(r.name)} · ${money(r.price,r.currency)} ≤ ${money(r.threshold,r.currency)}</div>`).join('')}`);}
+ if(rowsRsi.length){parts.push(`<div class="toast-title" style="margin-top:8px">🔴 ALERTA RSI ≤ 30</div>${rowsRsi.slice(0,8).map(r=>`<div class="toast-line">${esc(r.ticker)} · ${esc(r.name)} · RSI ${Number(r.rsi).toFixed(2)}</div>`).join('')}`);}
+ if(rowsScanner.length){parts.push(`<div class="toast-title" style="margin-top:8px">ESCÁNER RSI ≤31 / SMA200</div>${rowsScanner.slice(0,8).map(r=>`<div class="toast-line">${esc(r.ticker)} · RSI ${Number(r.rsi).toFixed(2)} · precio bajo SMA200</div>`).join('')}`);}
+ box.innerHTML=parts.join('');wrap.appendChild(box);clearTimeout(toastTimers.main);toastTimers.main=setTimeout(()=>{wrap.innerHTML=''},120000);
+}
+function notifyHits(rows){
+ const hits15=rows.filter(r=>r.hit);
+ const hitsRsi=rows.filter(r=>r.rsi!=null && Number(r.rsi)<=30);
+ const hitsScanner=rows.filter(isScannerAlert);
+ const fresh15=hits15.filter(r=>!knownHits[r.ticker]);
+ const freshRsi=hitsRsi.filter(r=>!knownRsi[r.ticker]);
+ const freshScanner=hitsScanner.filter(r=>!knownScanner31[r.ticker]);
+ if(fresh15.length||freshRsi.length||freshScanner.length){
+  showToast(fresh15,freshRsi,freshScanner);
+  const lines=[];
+  fresh15.slice(0,5).forEach(r=>lines.push(`${r.ticker}: −15% (${euro(r.price)} ≤ ${euro(r.threshold)})`));
+  freshRsi.slice(0,5).forEach(r=>lines.push(`${r.ticker}: RSI ${Number(r.rsi).toFixed(2)} ≤ 30`));
+  freshScanner.slice(0,5).forEach(r=>lines.push(`${r.ticker}: RSI ${Number(r.rsi).toFixed(2)} + bajo SMA200`));
+  const title='XTB · AVISOS';
+  const body=lines.join('\n');
+  if('Notification'in window&&Notification.permission==='granted'){
+   if(document.hidden && navigator.serviceWorker && navigator.serviceWorker.ready){navigator.serviceWorker.ready.then(reg=>reg.showNotification(title,{body,tag:'xtb-alerts',renotify:true})).catch(()=>{});}
+   else{try{new Notification(title,{body,tag:'xtb-alerts',renotify:true})}catch(e){}}
+  }
+ }
+ const map15={};hits15.forEach(r=>map15[r.ticker]=1);knownHits=map15;saveJson('xtb_hits',knownHits);
+ const mapRsi={};hitsRsi.forEach(r=>mapRsi[r.ticker]=1);knownRsi=mapRsi;saveJson('xtb_rsi_hits',knownRsi);
+ const mapScanner={};hitsScanner.forEach(r=>mapScanner[r.ticker]=1);knownScanner31=mapScanner;saveJson('xtb_scanner31',knownScanner31);
+}
+
+function trendIconMarkup(direction){
+ const path=direction==='down'?'M4 7l6 6 4-4 6 8M14 17h6v-6':'M4 17l6-6 4 4 6-8m-6 0h6v6';
+ return `<svg class="trend-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
+}
+function renderMovers(rows){
+ // Movimientos de hoy: TradingView, usando solo los activos de la tabla principal.
+ const valid=rows.filter(r=>r&&r.ticker!=='US931CVR0133'&&r.tv_pct!=null&&Number.isFinite(Number(r.tv_pct)));
+ const winners=valid.filter(r=>Number(r.tv_pct)>0).sort((a,b)=>Number(b.tv_pct)-Number(a.tv_pct)).slice(0,10);
+ const losers=valid.filter(r=>Number(r.tv_pct)<0).sort((a,b)=>Number(a.tv_pct)-Number(b.tv_pct)).slice(0,10);
+ const rowHtml=(r,i)=>{
+   const pp=Number(r.tv_pct);
+   const abs=Number(r.tv_change);
+   const cls=pp>=0?'greentxt':'redtxt';
+   const icon=trendIconMarkup(pp>=0?'up':'down');
+   const name=r.tv_name||r.name||r.ticker;
+   const initials=esc(String(name||r.ticker||'?').trim().charAt(0).toUpperCase());
+   const domain=r.website?String(r.website).replace(/^https?:\/\//i,'').split('/')[0].trim():'';
+   const logo=r.logo_url||(domain?`https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=96`:'');
+   const logoHtml=logo
+     ?`<img class="mover-logo" src="${esc(logo)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex'"><span class="mover-logo-fallback">${initials}</span>`
+     :`<span class="mover-logo-fallback" style="display:inline-flex">${initials}</span>`;
+   const absTxt=Number.isFinite(abs)?(abs>=0?'+':'')+Number(abs).toFixed(2):'—';
+   return `<div class="mover-row"><div class="mover-rank">${i+1}</div><div class="mover-main ${cls}"><span class="mover-ticker">${logoHtml}<span class="mover-ticker-text">${esc(r.ticker)}</span></span><span class="mover-company" title="${esc(name)}">${esc(name)}</span><span class="mover-price">${money(r.tv_price!=null?r.tv_price:r.price,r.currency)}</span><span class="mover-icon">${icon}</span><span class="mover-pct ${cls}">${pct(pp)}</span><span class="mover-abs ${cls}" title="Cambio absoluto del día">${absTxt}</span></div></div>`;
+ };
+ const w=document.getElementById('winners'),l=document.getElementById('losers');
+ if(w)w.innerHTML=winners.length?winners.map(rowHtml).join(''):'<div class="mover-empty">Sin subidas.</div>';
+ if(l)l.innerHTML=losers.length?losers.map(rowHtml).join(''):'<div class="mover-empty">Sin bajadas.</div>';
+}
+
+let CATMAP=null;
+const ALLOC_COL={STOCK:'#2f8cf0',ETF:'#e8662c',ETN:'#e0a010',ETC:'#e0508f',CRYPTO:'#10a37f'};
+function renderAlloc(){
+ const el=document.getElementById('allocPanel');if(!el)return;
+ const cats={};let tot=0;
+ DATA.filter(r=>r&&r.ticker!=='US931CVR0133'&&r.position_value_eur!=null).forEach(r=>{const v=Number(r.position_value_eur)||0;if(v<=0)return;const c=(CATMAP&&CATMAP[r.ticker])||r.category||'OTRO';cats[c]=(cats[c]||0)+v;tot+=v});
+ const ks=Object.keys(cats).sort((a,b)=>cats[b]-cats[a]);
+ if(!ks.length){el.style.display='none';return}
+ el.style.display='';
+ const pc=v=>(v/tot*100).toFixed(2).replace('.',',')+'%',col=c=>ALLOC_COL[c]||'#8892a0',e0=v=>Math.round(v).toLocaleString('es-ES')+' €';
+ el.innerHTML=`<h3>Asignación por categorías</h3><div class="sub">Valor actual de las posiciones abiertas</div>
+ <div class="alloc-stack">${ks.map(c=>`<div style="flex:${cats[c]};background:${col(c)}" title="${c} · ${e0(cats[c])} · ${pc(cats[c])}"></div>`).join('')}</div>
+ <div class="alloc-leg">${ks.map(c=>`<span><i style="background:${col(c)}"></i>${c} <b>${pc(cats[c])}</b></span>`).join('')}</div>
+ ${ks.map(c=>`<div class="alloc-row"><span>${c}</span><div class="alloc-track"><div style="width:${cats[c]/cats[ks[0]]*100}%;background:#2f8cf0"></div></div><span>${e0(cats[c])}</span></div>`).join('')}`;
+}
+fetch('/api/evolution',{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j&&j.cat_map){CATMAP=j.cat_map;renderAlloc()}}).catch(()=>{});
+function isScannerAlert(r){
+ if(!r||r.ticker==='US931CVR0133') return false;
+ const rsi=r.rsi==null?null:Number(r.rsi);
+ const price=r.price==null?null:Number(r.price);
+ const sma=r.sma200==null?null:Number(r.sma200);
+ return rsi!=null&&Number.isFinite(rsi)&&rsi<=31
+  && price!=null&&Number.isFinite(price)
+  && sma!=null&&Number.isFinite(sma)&&price<sma;
+}
+function renderScannerAlert(){
+ const rows=DATA.filter(isScannerAlert).sort((a,b)=>Number(a.rsi)-Number(b.rsi));
+ const count=document.getElementById('scannerAlertCount');
+ if(count) count.textContent=rows.length;
+ const panel=document.getElementById('scannerAlert');
+ if(panel) panel.hidden=!rows.length;
+ const el=document.getElementById('scannerAlertRows');
+ if(!el) return;
+ el.innerHTML=rows.map(r=>{
+  const distance=Number(r.sma200)-Number(r.price);
+  const initials=esc(String(r.name||r.ticker||'?').trim().charAt(0).toUpperCase());
+  const domain=r.website?String(r.website).replace(/^https?:\/\//i,'').split('/')[0].trim():'';
+  const logo=r.logo_url||(domain?`https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=96`:'');
+  const logoHtml=logo
+   ?`<img class="scanner-alert-logo" src="${esc(logo)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex'"><span class="scanner-alert-logo-fallback">${initials}</span>`
+   :`<span class="scanner-alert-logo-fallback" style="display:inline-flex">${initials}</span>`;
+  return `<div class="scanner-alert-row">
+   <div class="scanner-alert-name">${logoHtml}<div class="scanner-alert-company"><div class="ticker">${esc(r.ticker)}</div><div class="company">${esc(r.name||'')}</div></div></div>
+   <span title="RSI">RSI ${Number(r.rsi).toFixed(1)}</span>
+   <span title="Precio">${money(r.price,r.currency)}</span>
+   <span title="SMA200">SMA ${money(r.sma200,r.currency)}<br>${distance>=0?'-':''}${euro(distance)} ${esc(r.currency||'')}</span>
+  </div>`;
+ }).join('');
+}
+function render(){
+ const q=(document.getElementById('search')?.value||'').trim().toLowerCase();
+ let rows=DATA.filter(r=>r&&r.ticker!=='US931CVR0133').filter(r=>{
+   if(filter==='STOCK' && r.category!=='STOCK') return false;
+   if(filter==='ETF' && r.category!=='ETF') return false;
+   if(filter==='CRYPTO' && r.category!=='CRYPTO') return false;
+   if(filter==='alerts' && !r.hit) return false;
+    if(filter==='rsi30' && !(r.rsi!=null && Number(r.rsi)<=30)) return false;
+    if(filter==='scanner31' && !isScannerAlert(r)) return false;
+   if(q && !String(r.ticker||'').toLowerCase().includes(q) && !String(r.name||'').toLowerCase().includes(q)) return false;
+   return true;
+ });
+ const allHits=DATA.filter(r=>r&&r.ticker!=='US931CVR0133'&&r.hit);
+ const rsiHits=DATA.filter(r=>r&&r.ticker!=='US931CVR0133'&&r.rsi!=null && Number(r.rsi)<=30);
+ const count=document.getElementById('count'); if(count)count.textContent=DATA.length;
+ const ac=document.getElementById('alertCount'); if(ac)ac.textContent='−15%: '+allHits.length;
+ const rsiCount=document.getElementById('rsiAlertCount'); if(rsiCount)rsiCount.textContent=rsiHits.length;
+ renderHead();
+ const rowsEl=document.getElementById('rows');
+ if(rowsEl)rowsEl.innerHTML=rows.length?orderRows(rows).map((r,i)=>rowHtml(r,i)).join(''):'<div class="empty">No hay posiciones para este filtro.</div>';
+ bindRowDnD();
+ renderMovers(DATA);
+ renderAlloc();
+ renderScannerAlert();
+}
+function renderSectors(list){
+ const el=document.getElementById('sectorRows');
+ if(!el)return;
+ if(!Array.isArray(list)||!list.length){el.innerHTML='<div class="sector-empty">Sin datos de sectores.</div>';return;}
+ el.innerHTML=list.map((s,i)=>{
+  const p=s.pct==null?null:Number(s.pct);
+  const cls=p==null?'':p<0?'redtxt':'greentxt';
+  const icon=p==null?'':trendIconMarkup(p<0?'down':'up');
+  const pctTxt=p==null?'—':(p>=0?'+':'')+p.toFixed(2)+'%';
+  const usdTxt=s.price==null?'—':Number(s.price).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+' USD';
+  return `<div class="sector-row ${s.kind==='vix'?'is-vix':''}"><div class="sector-rank">${i+1}</div><div class="sector-main ${cls}">`
+   +`<span class="s-ticker">${esc(s.ticker||'—')}</span>`
+   +`<span class="s-name" title="${esc(s.sector||'')}">${esc(s.sector||'—')}</span>`
+   +`<span class="s-usd">${usdTxt}</span>`
+   +`<span class="s-icon">${icon}</span>`
+   +`<span class="s-pct ${cls}">${pctTxt}</span>`
+   +`</div></div>`;
+ }).join('');
+}
+async function getData(url='/api/data'){
+ try{
+  const r=await fetch(url,{cache:'no-store'}),j=await r.json();if(!j.ok)throw Error(j.error||'Error');
+  DATA=j.rows||[];window.__lastApi=j;
+  const upd=document.getElementById('updated');if(upd)upd.textContent=j.updated?new Date(j.updated*1000).toLocaleString('es-ES'):'—';
+  updateMarket(j.market||{});updatePortfolioMetrics(j);renderSectors(j.sectors||[]);
+  const msg=document.getElementById('msg');if(msg)msg.textContent=j.error||'';
+  notifyHits(DATA);render();
+  if(j.busy||j.refreshing)setTimeout(()=>getData('/api/data'),1000);
+  else { nextAt=Date.now()+20000; const ne=document.getElementById('next'); if(ne)ne.textContent='Próxima: 20s'; }
+
+ }catch(e){const msg=document.getElementById('msg');if(msg)msg.textContent='Error: '+e.message;}
+}
+function schedule(){
+ clearInterval(timer);
+ let countdown=20;
+ const nextEl=document.getElementById('next');
+ const tick=()=>{
+  countdown=Math.max(0,countdown-1);
+  if(nextEl)nextEl.textContent='Próxima: '+countdown+'s';
+  if(countdown===0){countdown=20;refresh();}
+ };
+ if(nextEl)nextEl.textContent='Próxima: 20s';
+ timer=setInterval(tick,1000);
+}
+async function refresh(){document.getElementById('msg').textContent='Actualizando…';await getData('/api/refresh');setTimeout(()=>getData('/api/data'),1200)}
+async function importFile(f){if(!f)return;document.getElementById('msg').textContent='Importando '+f.name+'…';try{const r=await fetch('/api/import',{method:'POST',headers:{'Content-Type':'application/octet-stream','X-Filename':encodeURIComponent(f.name)},body:f}),j=await r.json();if(!j.ok)throw Error(j.error);document.getElementById('msg').textContent=j.message||'Excel importado.';toast(j.message||'Excel importado.');await getData('/api/data')}catch(e){document.getElementById('msg').textContent='No se pudo importar: '+e.message;toast('No se pudo importar: '+e.message,true)}}
+document.getElementById('file').onchange=async e=>{await importFile(e.target.files[0]);e.target.value=''};
+async function importDailyFile(f){
+ if(!f)return;
+ document.getElementById('msg').textContent='Aplicando operaciones del día '+f.name+'…';
+ try{
+  const r=await fetch('/api/daily-import',{method:'POST',headers:{'Content-Type':'application/octet-stream','X-Filename':encodeURIComponent(f.name)},body:f});
+  const j=await r.json();
+  if(!j.ok)throw Error(j.error);
+  document.getElementById('msg').textContent=j.message||'Operaciones del día aplicadas.';toast(j.message||'Operaciones del día aplicadas.');
+  await getData('/api/data');
+ }catch(e){
+  document.getElementById('msg').textContent='No se pudieron aplicar las operaciones: '+e.message;
+  toast('No se pudieron aplicar las operaciones: '+e.message,true);
+ }
+}
+document.getElementById('dailyFile').onchange=async e=>{await importDailyFile(e.target.files[0]);e.target.value=''};
+document.getElementById('search').oninput=render;
+document.querySelectorAll('.filter').forEach(b=>b.onclick=()=>{document.querySelectorAll('.filter').forEach(x=>x.classList.remove('active'));b.classList.add('active');filter=b.dataset.f;render()});
+
+let toastT=null;
+function toast(t,err){const el=document.getElementById('toast');el.textContent=t;el.className='toast'+(err?' err':'');el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true},err?15000:12000)}
+const eurF=new Intl.NumberFormat('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fE=v=>v==null?'—':eurF.format(v)+' €';
+const fS=v=>(v>0?'+':v<0?'−':'')+eurF.format(Math.abs(v||0));
+const MESES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const mLab=m=>MESES[+m.slice(5,7)-1]+' '+m.slice(0,4);
+function closeEvo(){document.getElementById('evo').hidden=true;document.body.style.overflow=''}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeEvo()});
+function evoChart(ms,now){
+ const W=1000,H=360,L=84,R=34,T=30,B=44,pw=W-L-R,ph=H-T-B,n=ms.length;
+ const tot=now&&now.total!=null?now.total:null;
+ let mx=Math.max(tot||0,...ms.map(m=>Math.max(m.cum_dep,m.in_market)))*1.05||1;
+ const st=(()=>{const r=mx/4,p=Math.pow(10,Math.floor(Math.log10(r))),f=r/p;return(f<=1?1:f<=2?2:f<=5?5:10)*p})();mx=Math.ceil(mx/st)*st;
+ const x=i=>L+(n>1?pw*i/(n-1):pw/2),y=v=>T+ph*(1-v/mx);
+ let g='';for(let v=0;v<=mx+1e-9;v+=st)g+=`<line class="${v===0?'evo-axis':'evo-gridline'}" x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L-12}" y="${y(v)+4}" text-anchor="end">${new Intl.NumberFormat('es-ES',{notation:'compact',maximumFractionDigits:1}).format(v)} €</text>`;
+ const line=(k)=>ms.map((m,i)=>(i?'L':'M')+x(i)+' '+y(m[k])).join(' ');
+ const area=k=>`${line(k)} L${x(n-1)} ${y(0)} L${x(0)} ${y(0)} Z`;
+ const ev=Math.ceil(n/9);let lab='';ms.forEach((m,i)=>{if((n-1-i)%ev===0)lab+=`<text x="${x(i)}" y="${H-12}" text-anchor="${i===0?'start':i===n-1?'end':'middle'}">${mLab(m.month)}</text>`});
+ const stride=Math.max(1,Math.ceil(n/16));let dots='';
+ ms.forEach((m,i)=>{if(i%stride!==0&&i!==n-1)return;const title=`${mLab(m.month)} · depósitos acumulados ${fE(m.cum_dep)} · capital neto en bolsa ${fE(m.in_market)}`;
+  dots+=`<circle class="evo-chart-point" cx="${x(i)}" cy="${y(m.cum_dep)}" r="4" fill="#53e6a1"><title>${title}</title></circle><circle class="evo-chart-point" cx="${x(i)}" cy="${y(m.in_market)}" r="4" fill="#70b7ff"><title>${title}</title></circle>`});
+ const cur=tot!=null?`<line class="evo-guide" x1="${L}" x2="${W-R}" y1="${y(tot)}" y2="${y(tot)}"/><circle class="evo-marker" cx="${x(n-1)}" cy="${y(tot)}" r="8" fill="#ffd21f"><title>Valor hoy (posiciones + efectivo): ${fE(tot)}</title></circle><text class="evo-current-label" x="${W-R-8}" y="${y(tot)-13}" text-anchor="end">HOY</text>`:'';
+ return `<div class="evo-chart-heading"><div><b>Evolución mensual</b><small>DEPÓSITOS Y CAPITAL NETO · EUR</small></div>${tot!=null?`<div class="evo-chart-current">HOY&nbsp; ${fE(tot)}</div>`:''}</div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolución mensual de la cartera"><defs><linearGradient id="evoDeposits" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#39d98a" stop-opacity=".24"/><stop offset="100%" stop-color="#39d98a" stop-opacity="0"/></linearGradient><linearGradient id="evoInvested" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#5aa2ff" stop-opacity=".18"/><stop offset="100%" stop-color="#5aa2ff" stop-opacity="0"/></linearGradient></defs>${g}<path class="evo-series-area" d="${area('cum_dep')}" fill="url(#evoDeposits)"/><path class="evo-series-area" d="${area('in_market')}" fill="url(#evoInvested)"/><path d="${line('cum_dep')}" fill="none" stroke="#39d98a" stroke-width="7" opacity=".1" stroke-linecap="round" stroke-linejoin="round"/><path d="${line('in_market')}" fill="none" stroke="#5aa2ff" stroke-width="7" opacity=".1" stroke-linecap="round" stroke-linejoin="round"/><path d="${line('cum_dep')}" fill="none" stroke="#53e6a1" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><path d="${line('in_market')}" fill="none" stroke="#70b7ff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>${lab}${dots}${cur}</svg><div class="evo-legend"><span><i style="background:#53e6a1"></i>Depósitos acumulados</span><span><i style="background:#70b7ff"></i>Capital neto en bolsa (compras − ventas)</span><span><i style="background:#ffd21f;height:9px;border-radius:50%"></i>Valor hoy ${fE(tot)}</span></div>`;
+}
+function evoBars(ms,key,title,sub,fmtU){
+ const W=1000,H=240,L=62,R=20,T=14,B=30,pw=W-L-R,ph=H-T-B,n=ms.length,v=ms.map(m=>m[key]);
+ let mx=Math.max(0,...v),mn=Math.min(0,...v);
+ const st=(()=>{const r=((mx-mn)||1)/4,p=Math.pow(10,Math.floor(Math.log10(r))),f=r/p;return(f<=1?1:f<=2?2:f<=5?5:10)*p})();mx=Math.ceil(mx/st)*st;mn=Math.floor(mn/st)*st;if(mx===mn)mx=mn+st;
+ const y=q=>T+ph*(mx-q)/(mx-mn),bw=Math.max(2,pw/n*0.62);let g='';
+ for(let q=mn;q<=mx+1e-9;q+=st)g+=`<line x1="${L}" x2="${W-R}" y1="${y(q)}" y2="${y(q)}" stroke="#29313d"/><text x="${L-8}" y="${y(q)+4}" text-anchor="end">${new Intl.NumberFormat('es-ES').format(q)}</text>`;
+ const ev=Math.ceil(n/9);let bars='',lab='';
+ ms.forEach((m,i)=>{const cx=L+pw*(i+.5)/n,q=m[key],y0=y(0),y1=y(q);
+  bars+=`<rect x="${cx-bw/2}" y="${Math.min(y0,y1)}" width="${bw}" height="${Math.max(1,Math.abs(y1-y0))}" rx="2" fill="${q<0?'#ff4d5e':'#39ff14'}"><title>${mLab(m.month)} · ${fS(q)} €</title></rect>`;
+  if((n-1-i)%ev===0)lab+=`<text x="${cx}" y="${H-8}" text-anchor="${i===n-1?'end':'middle'}">${mLab(m.month)}</text>`});
+ return `<div class="evo-chart"><div class="evo-note" style="margin:0 0 6px"><b>${title}</b> · ${sub}</div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${title}">${g}${bars}${lab}</svg></div>`;
+}
+function evoCum(ms){
+ const W=1000,H=240,L=62,R=20,T=14,B=30,pw=W-L-R,ph=H-T-B,n=ms.length,v=ms.map(m=>m.cum_real);
+ let mx=Math.max(0,...v),mn=Math.min(0,...v);
+ const st=(()=>{const r=((mx-mn)||1)/4,p=Math.pow(10,Math.floor(Math.log10(r))),f=r/p;return(f<=1?1:f<=2?2:f<=5?5:10)*p})();mx=Math.ceil(mx/st)*st;mn=Math.floor(mn/st)*st;if(mx===mn)mx=mn+st;
+ const x=i=>L+(n>1?pw*i/(n-1):pw/2),y=q=>T+ph*(mx-q)/(mx-mn);let g='';
+ for(let q=mn;q<=mx+1e-9;q+=st)g+=`<line x1="${L}" x2="${W-R}" y1="${y(q)}" y2="${y(q)}" stroke="#29313d"/><text x="${L-8}" y="${y(q)+4}" text-anchor="end">${new Intl.NumberFormat('es-ES').format(q)}</text>`;
+ const p=ms.map((m,i)=>(i?'L':'M')+x(i)+' '+y(m.cum_real)).join(' ');
+ const ev=Math.ceil(n/9);let lab='',dots='';
+ ms.forEach((m,i)=>{if((n-1-i)%ev===0)lab+=`<text x="${x(i)}" y="${H-8}" text-anchor="${i===n-1?'end':'middle'}">${mLab(m.month)}</text>`;dots+=`<circle cx="${x(i)}" cy="${y(m.cum_real)}" r="10" fill="transparent"><title>${mLab(m.month)} · acumulado ${fS(m.cum_real)} €</title></circle>`});
+ return `<div class="evo-chart"><div class="evo-note" style="margin:0 0 6px"><b>Beneficio realizado acumulado</b> · suma desde el principio</div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Beneficio realizado acumulado">${g}<path d="${p} L${x(n-1)} ${y(0)} L${x(0)} ${y(0)} Z" fill="#5aa2ff" fill-opacity=".14"/><path d="${p}" fill="none" stroke="#5aa2ff" stroke-width="2.2"/>${lab}${dots}<circle cx="${x(n-1)}" cy="${y(v[n-1])}" r="4.5" fill="#5aa2ff"/></svg></div>`;
+}
+function evoBW(list){
+ if(!list||!list.length)return '';
+ const mxv=Math.max(...list.map(e=>Math.abs(e.pl)))||1;
+ const rows=list.map(e=>{const w=Math.abs(e.pl)/mxv*50;return `<div style="display:grid;grid-template-columns:150px 1fr 96px;gap:8px;align-items:center;font:600 12px var(--mono);margin:5px 0" title="${e.n} posiciones cerradas"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${e.name}</span><div style="position:relative;height:10px"><div style="position:absolute;top:0;height:10px;border-radius:3px;background:${e.pl<0?'#ff4d5e':'#39ff14'};${e.pl<0?`right:50%`:`left:50%`};width:${w}%"></div></div><span style="text-align:right">${fS(e.pl)} €</span></div>`}).join('');
+ return `<div class="evo-chart"><div class="evo-note" style="margin:0 0 6px"><b>Mejores y peores posiciones cerradas</b> · beneficio realizado por instrumento</div>${rows}</div>`;
+}
+function evoWL(w){
+ if(!w||!w.total)return '';
+ const N=w.total,pc=q=>(q/N*100).toFixed(1).replace('.',',')+'%';
+ const kp=(a,b)=>`<div style="display:flex;justify-content:space-between;font:600 12px var(--mono);margin:4px 0"><span style="opacity:.75">${a}</span><span>${b}</span></div>`;
+ return `<div class="evo-chart"><div class="evo-note" style="margin:0 0 8px"><b>Ganadoras frente a perdedoras</b> · posiciones cerradas</div>
+ <div style="display:flex;height:22px;gap:2px"><div style="flex:${w.wins};background:#39ff14;border-radius:4px" title="${w.wins} ganadoras"></div><div style="flex:${w.losses};background:#ff4d5e;border-radius:4px" title="${w.losses} perdedoras"></div>${w.zero?`<div style="flex:${w.zero};background:#29313d;border-radius:4px"></div>`:''}</div>
+ <div class="evo-legend"><span><i style="background:#39ff14"></i>Ganadoras ${w.wins} (${pc(w.wins)})</span><span><i style="background:#ff4d5e"></i>Perdedoras ${w.losses} (${pc(w.losses)})</span></div>
+ <div style="margin-top:12px">${kp('Total ganancias',fS(w.sum_win)+' €')}${kp('Total pérdidas',fS(w.sum_loss)+' €')}${kp('Ganancia media',w.wins?fS(w.sum_win/w.wins)+' €':'–')}${kp('Pérdida media',w.losses?fS(w.sum_loss/w.losses)+' €':'–')}${kp('Mayor ganadora',fS(w.max_win)+' €')}${kp('Mayor perdedora',fS(w.max_loss)+' €')}</div></div>`;
+}
+function evoExtras(ms,j){
+ const bw=(j.best_worst||[]).slice();
+ return `<div class="evo-grid">${evoBars(ms,'dep','Depósitos por mes','dinero ingresado')}${evoBars(ms,'div','Dividendos netos por mes','tras retenciones')}${evoBars(ms,'real','Beneficio realizado por mes','posiciones cerradas')}${evoCum(ms)}${evoBW(bw)}${evoWL(j.wl)}</div>`;
+}
+async function openEvo(){
+ const box=document.getElementById('evo'),body=document.getElementById('evoBody');
+ box.hidden=false;document.body.style.overflow='hidden';body.innerHTML='<div class="evo-note">Cargando…</div>';
+ try{
+  const r=await fetch('/api/evolution',{cache:'no-store'}),j=await r.json();
+  if(!j.ok||!j.months.length){body.innerHTML='<div class="evo-note">Todavía no hay historial. Importa el Excel o el ZIP de XTB.</div>';return}
+  const ms=j.months,nw=j.now||{},led=j.ledger||{};
+  const last=ms[ms.length-1];
+  const k=`<div class="evo-kpis">
+   <div class="evo-kpi"><b>VALOR HOY (POSICIONES + EFECTIVO)</b><span>${fE(nw.total)}</span></div>
+   <div class="evo-kpi"><b>DEPÓSITOS ACUMULADOS</b><span>${fE(last.cum_dep)}</span></div>
+   <div class="evo-kpi"><b>BENEFICIO REALIZADO ACUM.</b><span>${fS(last.cum_real)} €</span></div>
+   <div class="evo-kpi"><b>DIVIDENDOS NETOS ACUM.</b><span>${fS(last.cum_div)} €</span></div>
+   <div class="evo-kpi"><b>P/G LATENTE HOY</b><span>${fS(nw.pnl)} €</span></div></div>`;
+  const rows=ms.slice().reverse().map(m=>`<tr><td>${mLab(m.month)}</td><td>${m.ops?fS(m.dep):'–'}</td><td>${m.ops?fS(m.buy):'–'}</td><td>${m.ops?fS(m.sell):'–'}</td><td>${m.ops?fS(m.div):'–'}</td><td>${m.closed?fS(m.real):'–'}</td><td>${fE(m.cum_dep)}</td><td>${fS(m.cum_real)}</td><td>${fS(m.cum_div)}</td><td>${fE(m.cash)}</td><td>${fE(m.in_market)}</td></tr>`).join('');
+  const head=['Mes','Depósitos','Compras','Ventas','Dividendos netos','Beneficio realizado','Depósitos acum.','Beneficio realizado acum.','Dividendos acum.','Efectivo (acum. de operaciones)','Capital neto en bolsa'].map(h=>`<th>${h}</th>`).join('');
+  body.innerHTML=k+`<div class="evo-chart">${evoChart(ms,nw)}</div>${evoExtras(ms,j)}<div class="evo-tw"><table class="evo-table"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div><div class="evo-note">Base: ${led.cash} operaciones y ${led.closed} posiciones cerradas, del ${new Date(led.from).toLocaleDateString('es-ES')} al ${new Date(led.to).toLocaleDateString('es-ES')} (todas las cuentas). Los meses sin operaciones aparecen con “–”. Si falta algún periodo (por ejemplo entre dos Excel), el efectivo acumulado y el capital en bolsa saldrán desfasados hasta que importes ese periodo. Importar de nuevo no duplica nada.</div>`;
+ }catch(e){body.innerHTML='<div class="evo-note">No se pudo cargar: '+e.message+'</div>'}
+}
+if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(()=>{});}
+getData('/api/data');schedule();
+</script>
+</body>
+</html>
+
+<style>
+:root{--head-size:17px;--col-template:150px 170px 125px 115px 105px 115px 125px 110px 105px 115px 125px 85px 85px 95px 110px 110px 100px 110px 115px}.avg-to-today-note{font:700 12px var(--mono);opacity:.8}</style>
+
+<style>.daily-upload{border-color:#aab4c2!important}.daily-upload:hover{background:#202938!important}</style>
