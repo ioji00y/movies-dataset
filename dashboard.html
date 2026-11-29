@@ -92,8 +92,12 @@ main{padding:0 0 50px}.topline{display:flex;align-items:flex-end;justify-content
  .brand{gap:6px}.brand-icon{font-size:21px}.brand-title{font-size:17px}.brand-sub{display:none}
  .markets{display:flex!important;width:100%!important;min-width:0!important;justify-content:center;overflow:hidden}
  .wallstreet-box{min-width:0!important;width:100%!important;max-width:100%!important;font-size:11px;padding:5px 7px}
- .wallstreet-box .ws-live,.wallstreet-box .ws-stats{font-size:10px}
- .wallstreet-box .ws-time{font-size:9px}
+ .ws-quotes{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+ .ws-quote{padding:6px 5px}
+ .ws-quote-label{font-size:9px}
+ .ws-quote-price{font-size:16px}
+ .ws-quote-change{font-size:10px}
+ .ws-market-status{font-size:8px}
  .head-right{gap:4px;justify-self:center;flex-wrap:wrap;width:100%;max-width:none}
  .head-right .live{display:inline!important;font-size:10px}
  .cash-top{min-width:112px;padding:4px 7px}.cash-top-label{font-size:9px}.cash-top-value{font-size:16px}
@@ -127,7 +131,14 @@ main{padding:0 0 50px}.topline{display:flex;align-items:flex-end;justify-content
 .scanner .scanner-row{border-bottom:1px solid #222!important}
 .scanner .ticker{background:transparent!important;color:#39ff14!important;font-weight:900!important}
 
-.wallstreet-box{min-width:520px;max-width:760px;padding:10px 16px;border:1px solid var(--border);border-radius:10px;background:rgba(255,255,255,.025);font-weight:800;line-height:1.35;white-space:pre-line;text-align:center}.wallstreet-box .ws-live{font-size:15px}.wallstreet-box .ws-muted{opacity:.9}.wallstreet-box .ws-stats{font-size:14px;letter-spacing:.1px}.wallstreet-box .ws-time{font-size:13px;opacity:.9}
+.wallstreet-box{min-width:680px;max-width:860px;padding:8px 10px;border:1px solid #293646;border-radius:12px;background:linear-gradient(145deg,#111823,#0b0f15 72%);font-weight:800;line-height:1.25;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+.ws-quotes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.ws-quote{min-width:0;padding:7px 8px;border:1px solid #263142;border-radius:8px;background:rgba(255,255,255,.025)}
+.ws-quote-label{font:700 10px var(--mono);letter-spacing:.08em;color:#95a3b5;white-space:nowrap}
+.ws-quote-price{margin-top:4px;color:#f2f4f7;font:800 19px var(--mono);white-space:nowrap}
+.ws-quote-change{margin-top:3px;font:700 11px var(--mono);white-space:nowrap}
+.ws-market-status{margin-top:6px;color:#91a0b2;font:600 9px var(--mono)}
+@media(max-width:900px){.wallstreet-box{min-width:0;width:100%;max-width:100%}.ws-quotes{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.ws-quote{padding:6px 5px}.ws-quote-label{font-size:9px}.ws-quote-price{font-size:16px}.ws-quote-change{font-size:10px}.ws-market-status{font-size:8px}}
 
 /* Fila central: BAJADAS (izquierda) · Sectores Wall Street (centro) · SUBIDAS (derecha) */
 .hub-row{display:grid;grid-template-columns:minmax(690px,1fr) minmax(690px,1fr) minmax(690px,1fr);gap:22px;align-items:start;padding:4px 24px 26px;max-width:2260px;margin:0 auto;overflow-x:auto}
@@ -486,43 +497,25 @@ function updateWallStreet(m){
  const day=now.getDay(); // 0=duminică, 6=sâmbătă
  const mins=now.getHours()*60+now.getMinutes();
  const pad=n=>String(n).padStart(2,'0');
- const es=pad(now.getHours())+':'+pad(now.getMinutes());
- const usDate=new Date(now.getTime()-6*60*60*1000);
- const us=pad(usDate.getHours())+':'+pad(usDate.getMinutes());
- const lineTime='🕒 '+es+' 🇪🇸 / '+us+' 🇺🇸';
- const sp=(m&&m.sp500&&Number.isFinite(Number(m.sp500.pct)))?Number(m.sp500.pct):null;
- const nas=(m&&m.nasdaq&&Number.isFinite(Number(m.nasdaq.pct)))?Number(m.nasdaq.pct):null;
- const vix=(m&&m.vix&&Number.isFinite(Number(m.vix.pct)))?Number(m.vix.pct):null;
- const fmt=p=>p==null?'—':(p>=0?'+':'')+p.toFixed(2)+'%';
- const arrow=p=>p==null?'':(p>0?'📈':p<0?'📉':'');
- if(day===0||day===6){
-   el.innerHTML='<div>🟥 Weekend 💤 Wall Street închis</div><div class="ws-time">'+lineTime+'</div>';
-   return;
- }
- if(mins<15*60+30){
-   const rem=15*60+30-mins;
-   const madrid=mins<9*60
-     ? '⚖️ Bolsa Madrid se deschide în '+Math.floor((9*60-mins)/60)+'h'+pad((9*60-mins)%60)+'m 🏦'
-     : mins<=17*60+30
-       ? '⚖️ Bolsa Madrid este 🟢 DESCHISĂ · se închide în '+Math.floor((17.5*60-mins)/60)+'h'+pad((17.5*60-mins)%60)+'m '
-       : '⚖️ Bolsa Madrid este 🔴 ÎNCHISĂ 💤';
-   el.innerHTML='<div>🕓 Wall Street se deschide în '+Math.floor(rem/60)+'h'+pad(rem%60)+'m ⏳</div><div class="ws-time">'+lineTime+'</div><div class="ws-muted">'+madrid+'</div>';
-   return;
- }
- if(mins<=22*60){
-   const ram=22*60-mins;
-   const ora=now.getHours()+now.getMinutes()/60;
-   const prog=Math.max(0,Math.min(7,Math.round(Math.max(0,ora-15.5))));
-   const bloc='🟩'.repeat(prog)+'⬜'.repeat(7-prog);
-   const madrid=mins<9*60
-     ? 'Se deschide în '+Math.floor((9*60-mins)/60)+'h'+pad((9*60-mins)%60)+'m ⏳'
-     : mins<=17*60+30
-       ? '🟢 DESCHISĂ · se închide în '+Math.floor((17.5*60-mins)/60)+'h'+pad((17.5*60-mins)%60)+'m '
-       : '🔴 ÎNCHISĂ 💤';
-   el.innerHTML='<div class="ws-live">🏦 Wall Street LIVE 🏦  •  ⏱️ Se închide în '+Math.floor(ram/60)+'h'+pad(ram%60)+'m</div><div>'+bloc+'  ('+prog+'/7h)</div><div>⚖️ Bolsa Madrid '+madrid+'</div><div class="ws-stats">S&amp;P '+fmt(sp)+arrow(sp)+' • NAS '+fmt(nas)+arrow(nas)+' • VIX '+fmt(vix)+arrow(vix)+'</div><div class="ws-time">'+lineTime+'</div>';
-   return;
- }
- el.innerHTML='<div>🏦 Wall Street s-a închis 💤</div><div class="ws-time">'+lineTime+'</div>';
+ const quotes=[
+  {key:'btc',label:'₿ BTC · USD',currency:'$'},
+  {key:'sp500',label:'S&P 500',currency:''},
+  {key:'vix',label:'VIX',currency:''},
+  {key:'gold',label:'✦ AUR · COMEX',currency:'$'}
+ ];
+ const cards=quotes.map(({key,label,currency})=>{
+  const item=m&&m[key],price=item&&item.price!=null&&Number.isFinite(Number(item.price))?currency+marketFmt(item.price):'—';
+  const change=item&&item.pct!=null&&Number.isFinite(Number(item.pct))?Number(item.pct):null;
+  const tone=change==null?'':change>=0?'up':'down';
+  const pct=change==null?'—':(change>0?'▲ ':change<0?'▼ ':'')+marketPct(change);
+  return `<div class="ws-quote"><div class="ws-quote-label">${label}</div><div class="ws-quote-price">${price}</div><div class="ws-quote-change ${tone}">${pct}</div></div>`;
+ }).join('');
+ let status;
+ if(day===0||day===6)status='Wall Street închisă · weekend';
+ else if(mins<15*60+30){const rem=15*60+30-mins;status='Wall Street se deschide în '+Math.floor(rem/60)+'h'+pad(rem%60)+'m'}
+ else if(mins<=22*60){const rem=22*60-mins;status='Wall Street deschisă · se închide în '+Math.floor(rem/60)+'h'+pad(rem%60)+'m'}
+ else status='Wall Street închisă · sesiunea s-a încheiat';
+ el.innerHTML=`<div class="ws-quotes">${cards}</div><div class="ws-market-status">${status} · ${pad(now.getHours())}:${pad(now.getMinutes())}</div>`;
 }
 function updateMarket(m){updateWallStreet(m)}
 function updatePortfolioMetrics(j){

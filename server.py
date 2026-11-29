@@ -1587,9 +1587,11 @@ def refresh_data():
     # Primera línea del dashboard: TODOS los precios salen de TradingView.
     # Símbolos directos para evitar depender de Yahoo Finance.
     market_symbols={
+        "btc":"COINBASE:BTCUSD",
         "sp500":"SP:SPX",
         "nasdaq":"NASDAQ:NDX",
         "vix":"CBOE:VIX",
+        "gold":"OANDA:XAUUSD",
     }
     # Primera línea: Google Finance como fuente principal. TradingView queda
     # como respaldo si Google cambia el HTML o no entrega temporalmente una cotización.
@@ -1597,7 +1599,13 @@ def refresh_data():
     tv_market=TV.get_full_many(market_symbols)
     market={}
     for key,sym in market_symbols.items():
-        q=google_market.get(key) or tv_market.get(key)
+        if key=="gold":
+            try:
+                q=Y.get_chart("GC=F")
+            except Exception:
+                q=tv_market.get(key)
+        else:
+            q=google_market.get(key) or tv_market.get(key)
         if q:
             market[key]={
                 "price":q.get("price"),
