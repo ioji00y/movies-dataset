@@ -1,5 +1,11 @@
 .streamlit/secrets.toml
 
+# Generated dashboard and local portfolio state
+docs/
+historial_xtb.xlsx
+ledger.json
+portfolio_state.json
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[cod]

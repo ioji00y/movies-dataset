@@ -1,8 +1,11 @@
 # 🎬 Movies dataset template
 
-A simple Streamlit app showing movie data from [The Movie Database (TMDB)](https://www.kaggle.com/datasets/tmdb/tmdb-movie-metadata). 
+A simple Streamlit app showing movie data from [The Movie Database (TMDB)](https://www.kaggle.com/datasets/tmdb/tmdb-movie-metadata).
 
-[![Streamlit App](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://movies-dataset-template.streamlit.app/)
+## Dashboard online
+
+- [Open the dashboard on GitHub Pages](https://ioji00y.github.io/movies-dataset/)
+- The GitHub Pages build is a read-only snapshot. Excel imports and live market refreshes remain available when running the Streamlit app locally or in a Codespace.
 
 ### How to run it on your own machine
 
