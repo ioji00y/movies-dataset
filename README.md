@@ -2,10 +2,9 @@
 
 A simple Streamlit app showing movie data from [The Movie Database (TMDB)](https://www.kaggle.com/datasets/tmdb/tmdb-movie-metadata).
 
-## Dashboard online
+## Dashboard
 
-- [Open the dashboard on GitHub Pages](https://ioji00y.github.io/movies-dataset/)
-- The GitHub Pages build is a read-only snapshot. Excel imports and live market refreshes remain available when running the Streamlit app locally or in a Codespace.
+Run the dashboard in GitHub Codespaces or locally. It needs Python and supports Excel imports, portfolio history, and live market refreshes.
 
 ### How to run it on your own machine
 
