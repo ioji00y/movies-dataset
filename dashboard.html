@@ -824,7 +824,7 @@ async function openEvo(){
   body.innerHTML=k+`<div class="evo-chart">${evoChart(ms,nw)}</div>${evoExtras(ms,j)}<div class="evo-tw"><table class="evo-table"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div><div class="evo-note">Base: ${led.cash} operaciones y ${led.closed} posiciones cerradas, del ${new Date(led.from).toLocaleDateString('es-ES')} al ${new Date(led.to).toLocaleDateString('es-ES')} (todas las cuentas). Los meses sin operaciones aparecen con “–”. Si falta algún periodo (por ejemplo entre dos Excel), el efectivo acumulado y el capital en bolsa saldrán desfasados hasta que importes ese periodo. Importar de nuevo no duplica nada.</div>`;
  }catch(e){body.innerHTML='<div class="evo-note">No se pudo cargar: '+e.message+'</div>'}
 }
-if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(()=>{});}
+if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js').catch(()=>{});}
 getData('/api/data');schedule();
 </script>
 </body>
